@@ -431,14 +431,26 @@ function gerarFolha() {
       <div class="f-total"><small>Investimento total</small><b>${brl(preco.total)}</b><span>Fator ${fmt(ME.fator, 6)} · Desconto ${esc(ME.rotulo)}</span></div>
     </div>
     <div class="quebra"><h3>Dados para faturamento e entrega (${c.pf ? 'pessoa física' : 'pessoa jurídica'})</h3>
-      <table class="f-dados"><tbody>${dados.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}
-      ${obs ? `<tr><td>Observações</td><td>${esc(obs).replace(/\n/g, '<br>')}</td></tr>` : ''}</tbody></table></div>
+      <div class="f-dados">${dados.map(([k, v]) => `<div><small>${esc(k)}</small><span>${esc(v)}</span></div>`).join('')}
+      ${obs ? `<div class="f-obs"><small>Observações</small><span>${esc(obs).replace(/\n/g, '<br>')}</span></div>` : ''}</div></div>
     ${avisos.length ? `<div class="f-avisos">${avisos.map(a => '⚠ ' + esc(a)).join('<br>')}</div>` : ''}
     <div class="f-rodape">Envie esta folha para a THP${ME.emailPedidos ? ` (<b>${esc(ME.emailPedidos)}</b>)` : ''} com o assunto <b>PEDIDO- ${esc(nomeCli(c).toUpperCase())}</b>. Valores sujeitos à conferência da THP e à disponibilidade de estoque WEG.</div>
     <div class="f-clausula"><b>CLÁUSULA TRIBUTÁRIA · PROPOSTAS COMERCIAIS</b><br>Sem prejuízo das demais disposições desta Proposta, os preços serão alterados caso ocorra modificação no regime tributário aplicável, incluindo, mas não se limitando, a criação, extinção ou alteração de tributos (impostos, taxas ou contribuições), empréstimos compulsórios, contribuições sociais, encargos e/ou outras obrigações legais que impactem direta ou indiretamente na formação do preço. Essa previsão abrange, em especial, as alterações decorrentes da Reforma Tributária (EC 132/2023 e LC 214/2025, entre outras) e de sua regulamentação, em todas as suas fases. A Proposta limita-se a refletir o recolhimento dos tributos incidentes sobre as operações regulares da WEG, não garantindo ou gerando expectativa de obtenção de quaisquer benefícios fiscais e/ou créditos tributários de qualquer natureza.</div>`;
+  caberEmUmaPagina();
   const tituloAntes = document.title;
   document.title = `Pedido ${nomeCli(c)} - ${fmt(kit.kwp, 2)} kWp - ${nPed}`.replace(/[\\/:*?"<>|]/g, '-');
   setTimeout(() => { window.print(); document.title = tituloAntes; }, 50);
+}
+
+// Reduz a folha (zoom) só o necessário para caber numa folha A4 (área útil 190 × 277 mm)
+function caberEmUmaPagina() {
+  const f = $('folha'), mm = 96 / 25.4, larg = 190 * mm, alt = 277 * mm - 4;
+  f.style.zoom = ''; f.style.width = '';
+  f.classList.add('medir');
+  const h = f.scrollHeight;
+  f.classList.remove('medir');
+  const z = Math.min(1, alt / h);
+  if (z < 1) { f.style.zoom = z.toFixed(4); f.style.width = (larg / z) + 'px'; }
 }
 
 function abrirEmail() {
