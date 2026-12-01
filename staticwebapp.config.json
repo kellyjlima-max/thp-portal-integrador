@@ -1,0 +1,12 @@
+{
+  "platform": { "apiRuntime": "python:3.11" },
+  "routes": [
+    { "route": "/", "headers": { "Cache-Control": "no-cache" } },
+    { "route": "/index.html", "headers": { "Cache-Control": "no-cache" } },
+    { "route": "/js/*", "headers": { "Cache-Control": "no-cache" } },
+    { "route": "/css/*", "headers": { "Cache-Control": "no-cache" } },
+    { "route": "/scripts/*", "statusCode": 404 },
+    { "route": "/tests/*", "statusCode": 404 }
+  ],
+  "globalHeaders": { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin" }
+}

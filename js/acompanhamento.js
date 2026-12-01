@@ -1,0 +1,198 @@
+/*
+ * Aba Acompanhamento — pedidos solares do integrador (OV, liberação, pagamento, NFs), vindos do CRM THP.
+ * Mesmo código da aba Pedidos do app do parceiro (weg-leads/parceiro.html), trazido para o portal.
+ * Depende de: $, esc, fmt, fData, titulo, api (app.js) e dos elementos #chips, #busca, #resumo, #pedidos.
+ */
+let PEDIDOS = null, PD_CFG = { ativo: false }, pdComo = '', filtroPd = '', pdVisao = 'quadro', pdDe = '', pdAte = '', pdOrdem = 'recente';
+const dataPd = p => String(p.criadoEm || '').slice(0, 10);  // data do pedido (AAAA-MM-DD)
+const diasAtras = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('sv-SE'); };  // AAAA-MM-DD no fuso local
+const fMoeda = v => v == null ? '–' : 'R$ ' + fmt(v, 2);
+const PASSOS = ['Pedido enviado à THP', 'OV implantada', 'OV liberada', 'Pagamento efetuado', 'Faturado', 'Entregue'];
+// NFs do pedido: as ligadas pelo código do cliente (p.nfs, com tipo venda/remessa/faturamento) + as das OVs ligadas pela #tag
+function nfsPedido(p) {
+  const vistas = new Set(), out = [];
+  (p.nfs || []).forEach(f => { vistas.add(f.nf); out.push(f); });
+  (p.ovs || []).forEach(o => (o.nfs || []).forEach(f => { if (!vistas.has(f.nf)) { vistas.add(f.nf); out.push({ ...f, ov: o.ov, tipo: 'faturamento' }); } }));
+  return out.sort((a, b) => String(a.emissao || '').localeCompare(String(b.emissao || '')));
+}
+// data + N dias úteis (sáb/dom não contam; feriados não considerados aqui)
+function diasUteis(iso, n) {
+  if (!iso) return null;
+  const d = new Date(iso.slice(0, 10) + 'T12:00:00');
+  while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) n--; }
+  return d.toLocaleDateString('sv-SE');
+}
+const pagoPedido = p => p.pagamentoEm != null || (p.ovs || []).some(o => o.pagamento === 'ok');
+function passoPedido(p) {  // índice do último passo concluído (0..5) e se foi cancelado
+  const ovs = p.ovs || [], nfs = nfsPedido(p);
+  const oe = p.ovsEmail || [];
+  const canc = p.perdido || (ovs.length > 0 && ovs.every(o => o.status === 'cancelado')) || (oe.length > 0 && oe.every(o => o.cancelada));
+  let n = 0;
+  // Liberada só quando a WEG responde o e-mail de liberação ("OV … Liberada") ou já saiu NF. OV no Easy ≠ liberada.
+  if (ovs.length || nfs.length || (p.ovsEmail || []).length) n = 1;
+  if ((p.ovsEmail || []).some(o => o.liberada)) n = 2;
+  if (pagoPedido(p) || p.liberacaoFinanceira) n = 3;  // comprovante de pagamento recebido por e-mail (ou já liberado no crédito)
+  if (nfs.length || ovs.some(o => o.status === 'faturado' || o.status === 'parcial')) n = 4;
+  if (/entregue/i.test(p.etapa || '')) n = 5;
+  return { n, canc };
+}
+// Mesmas colunas do quadro do Planner da THP (bucket = etapa em que o pedido está)
+const BUCKETS = [['implantar', 'Implantar pedido'], ['liberacao', 'Aguardando liberação do pedido'], ['pagamento', 'Aguardando pagamento'],
+  ['credito', 'Em liberação no crédito'], ['faturamento', 'Aguardando faturamento'], ['rota', 'Em rota de entrega'],
+  ['entregue', 'Entregue'], ['cancelados', 'Cancelados']];
+const COR_BUCKET = { implantar: '#64748b', liberacao: '#d97706', pagamento: '#ea580c', credito: '#7c3aed',
+  faturamento: '#0891b2', rota: '#2563eb', entregue: '#16a34a', cancelados: '#dc2626' };
+function grupoPedido(p) {
+  const { n, canc } = passoPedido(p);
+  if (canc) return 'cancelados';
+  if (n >= 5) return 'entregue';
+  if (n === 4) { const nf = nfsPedido(p); return nf.length && nf.every(f => f.tipo === 'venda') ? 'faturamento' : 'rota'; }  // só nota de venda (financiamento) = falta a remessa
+  if (n === 3 && p.liberacaoFinanceira) return 'faturamento';  // liberado no crédito (RITM) → faturar em até 7 dias úteis
+  return ['implantar', 'liberacao', 'pagamento', 'credito'][n];
+}
+function cardMini(p) {
+  const ov = [...(p.ovs || []).map(o => o.ov), ...(p.ovsEmail || []).map(o => o.ov)][0];
+  return `<div class="pd-mini" data-tag="${esc(p.tag)}" title="Abrir detalhes" style="border-left-color:${COR_BUCKET[grupoPedido(p)] || '#94a3b8'}">
+    <b>${esc(p.cliente || p.titulo || '')}</b> <span class="pd-tag">[${esc(p.tag)}]</span>
+    <div>${fMoeda(p.valor)}${ov ? ` · OV ${esc(ov)}` : ''}</div>
+    <small>${fData(dataPd(p))}${p.pagamentoEm != null ? ' · 💳 pago' : ''}</small>
+    ${PD_CFG.podeCancelar ? (grupoPedido(p) === 'cancelados'
+      ? `<button class="pd-acao" data-situacao="reabrir" data-id="${p.id}" title="Volta para Pedido Ganho">↺ Reabrir</button>`
+      : `<button class="pd-acao" data-situacao="cancelar" data-id="${p.id}" title="Move para Cancelados (marca como perdido no CRM)">✕ Cancelar</button>`) : ''}</div>`;
+}
+async function renderPedidos() {
+  $('chips').innerHTML = ''; $('lista').style.display = 'none';
+  if (PEDIDOS === null) {
+    $('pedidos').innerHTML = '<div class="vazio">Carregando seus pedidos…</div>';
+    try { PEDIDOS = (await api('/api/pedidos' + (pdComo ? '?como=' + encodeURIComponent(pdComo) : ''))).pedidos || []; }
+    catch (e) { if (e.message !== 'login') $('pedidos').innerHTML = `<div class="vazio">${esc(e.message)}</div>`; return; }
+    if (ABA !== 'acomp') return;
+  }
+  const q = ($('busca').value || '').toLowerCase().trim();
+  const base = PEDIDOS.filter(p => !q || [p.cliente, p.titulo, p.tag, p.codigoCliente, ...(p.ovs || []).map(o => o.ov), ...(p.ovsEmail || []).map(o => o.ov), ...nfsPedido(p).flatMap(f => [f.nf, f.ov])]
+    .some(v => String(v || '').toLowerCase().includes(q)))
+    .filter(p => (!pdDe || dataPd(p) >= pdDe) && (!pdAte || dataPd(p) <= pdAte));  // contadores dos chips já respeitam as datas
+  const GR = [['', 'Todos'], ...BUCKETS];
+  const cont = {}; base.forEach(p => { const g = grupoPedido(p); cont[g] = (cont[g] || 0) + 1; }); cont[''] = base.length;
+  $('chips').innerHTML = GR.filter(([k]) => k === '' || cont[k] || filtroPd === k)
+    .map(([k, n]) => `<button class="chip ${filtroPd === k ? 'on' : ''}" data-pd="${k}">${k ? `<i class="pd-dot" style="background:${COR_BUCKET[k]}"></i>` : ''}${n}<b>${cont[k] || 0}</b></button>`).join('');
+  document.querySelectorAll('.chip[data-pd]').forEach(b => b.onclick = () => { filtroPd = b.dataset.pd; renderPedidos(); });
+  $('resumo').textContent = `${PEDIDOS.length} pedido${PEDIDOS.length === 1 ? '' : 's'} solar${PEDIDOS.length === 1 ? '' : 'es'}`;
+  const itens = base.filter(p => !filtroPd || grupoPedido(p) === filtroPd);
+  const ORD = { recente: (a, b) => dataPd(b).localeCompare(dataPd(a)) || b.id - a.id,
+                antigo:  (a, b) => dataPd(a).localeCompare(dataPd(b)) || a.id - b.id,
+                maior:   (a, b) => (Number(b.valor) || 0) - (Number(a.valor) || 0),
+                menor:   (a, b) => (Number(a.valor) || 0) - (Number(b.valor) || 0) };
+  itens.sort(ORD[pdOrdem] || ORD.recente);
+  const soma = itens.reduce((t, p) => t + (Number(p.valor) || 0), 0);
+  const barra = `
+    <div class="pd-barra">
+      ${PD_CFG.teste ? `<label>🧪 Ver como (teste THP)<select id="pdComo"><option value="">— este login —</option>${(PD_CFG.integradores || []).map(i => `<option value="${i.id}" ${String(pdComo) === String(i.id) ? 'selected' : ''}>${esc(i.nome)}</option>`).join('')}</select></label>` : ''}
+      <div class="pd-rapido">${[30, 60].map(n => `<button class="chip ${pdDe === diasAtras(n) && !pdAte ? 'on' : ''}" data-dias="${n}">Últimos ${n} dias</button>`).join('')}</div>
+      <label>De<input type="date" id="pdDe" value="${esc(pdDe)}" max="${esc(pdAte)}"></label>
+      <label>Até<input type="date" id="pdAte" value="${esc(pdAte)}" min="${esc(pdDe)}"></label>
+      <label>Ordenar por<select id="pdOrdem">
+        ${[['recente', 'Mais recente'], ['antigo', 'Mais antigo'], ['maior', 'Maior valor'], ['menor', 'Menor valor']]
+          .map(([k, n]) => `<option value="${k}" ${pdOrdem === k ? 'selected' : ''}>${n}</option>`).join('')}
+      </select></label>
+      ${pdDe || pdAte ? '<button class="pd-limpar" id="pdLimpar">✕ Ver todos</button>' : ''}
+      <div class="pd-visao">${[['quadro', '▦ Quadro'], ['lista', '☰ Lista']].map(([k, n]) => `<button class="chip ${pdVisao === k ? 'on' : ''}" data-visao="${k}">${n}</button>`).join('')}</div>
+      <div class="pd-total">${itens.length} pedido${itens.length === 1 ? '' : 's'} · <b>${fMoeda(soma)}</b></div>
+    </div>`;
+  const grupos = BUCKETS.map(([k, nome]) => ({ k, nome, ps: itens.filter(p => grupoPedido(p) === k) })).filter(g => g.ps.length || (pdVisao === 'quadro' && !filtroPd));  // coluna Cancelados sempre visível no quadro
+  const somaG = ps => fMoeda(ps.reduce((t, p) => t + (Number(p.valor) || 0), 0));
+  const corpo = !itens.length ? `<div class="vazio">${PEDIDOS.length ? 'Nenhum pedido neste filtro.' : 'Ainda não há pedidos solares dos seus clientes.<br>Quando a THP implantar um pedido, ele aparece aqui.'}</div>`
+    : pdVisao === 'quadro'
+      ? `<div class="pd-scroll-top" id="pdScrollTop"><div></div></div><div class="pd-quadro" id="pdQuadro">${grupos.map(g => `<div class="pd-col" style="--cor:${COR_BUCKET[g.k]}"><div class="pd-col-h"><b>${esc(g.nome)}</b> <span>(${g.ps.length})</span><small>${somaG(g.ps)}</small></div>${g.ps.map(cardMini).join('') || '<div class="pd-col-vazio">—</div>'}</div>`).join('')}</div>`
+      : grupos.map(g => `<div class="pd-sec" style="--cor:${COR_BUCKET[g.k]}"><b>${esc(g.nome)}</b> <span>${g.ps.length} · ${somaG(g.ps)}</span></div>${g.ps.map(cardPedido).join('')}`).join('');
+  $('pedidos').innerHTML = barra + corpo;
+  // barra de rolagem horizontal também em cima do quadro, sincronizada com a de baixo
+  const qd = $('pdQuadro'), st = $('pdScrollTop');
+  if (qd && st) {
+    const ajusta = () => { st.firstElementChild.style.width = qd.scrollWidth + 'px'; st.style.display = qd.scrollWidth > qd.clientWidth + 2 ? '' : 'none'; };
+    ajusta(); requestAnimationFrame(ajusta);
+    let lock = false;
+    st.onscroll = () => { if (lock) return; lock = true; qd.scrollLeft = st.scrollLeft; lock = false; };
+    qd.onscroll = () => { if (lock) return; lock = true; st.scrollLeft = qd.scrollLeft; lock = false; };
+    window.onresize = ajusta;
+  }
+  document.querySelectorAll('.pd-visao [data-visao]').forEach(b => b.onclick = () => { pdVisao = b.dataset.visao; renderPedidos(); });
+  document.querySelectorAll('.pd-acao[data-situacao]').forEach(b => b.onclick = async (e) => {
+    e.stopPropagation();
+    const cancelar = b.dataset.situacao === 'cancelar', p = PEDIDOS.find(x => String(x.id) === b.dataset.id);
+    if (!confirm(`${cancelar ? 'Cancelar' : 'Reabrir'} o pedido ${p ? p.tag + ' — ' + (p.cliente || '') : ''}?${cancelar ? '\nEle vai para Cancelados e fica como perdido no CRM.' : ''}`)) return;
+    b.disabled = true; b.textContent = '…';
+    try {
+      await api(`/api/pedidos/${b.dataset.id}/situacao`, { method: 'POST', body: JSON.stringify({ cancelar }) });
+      PEDIDOS = null; renderPedidos();
+    } catch (err) { if (err.message !== 'login') { alert(err.message); b.disabled = false; b.textContent = cancelar ? '✕ Cancelar' : '↺ Reabrir'; } }
+  });
+  document.querySelectorAll('.pd-mini[data-tag]').forEach(c => c.onclick = () => { $('busca').value = c.dataset.tag; pdVisao = 'lista'; filtroPd = ''; renderPedidos(); });
+  $('pdDe').onchange = e => { pdDe = e.target.value; renderPedidos(); };
+  $('pdAte').onchange = e => { pdAte = e.target.value; renderPedidos(); };
+  $('pdOrdem').onchange = e => { pdOrdem = e.target.value; renderPedidos(); };
+  if ($('pdComo')) $('pdComo').onchange = e => { pdComo = e.target.value; PEDIDOS = null; renderPedidos(); };
+  document.querySelectorAll('.pd-rapido [data-dias]').forEach(b => b.onclick = () => {
+    pdDe = diasAtras(+b.dataset.dias); pdAte = ''; renderPedidos();  // padrão 30 dias; "Limpar datas" mostra todos
+  });
+  if ($('pdLimpar')) $('pdLimpar').onclick = () => { pdDe = pdAte = ''; renderPedidos(); };
+}
+// Situação da OV com o mesmo vocabulário para todas: a do Histórico do Easy quando existe ("Aberto",
+// "Faturado Parcial"…); senão traduz o status interno do CRM (pendente → Aberto etc.).
+const SIT_STATUS = { pendente: 'Aberto', parcial: 'Faturado parcial', faturado: 'Faturado', verificar: 'Em verificação', cancelado: 'Cancelado' };
+function situacaoOv(o) {
+  const s = String(o.situacao || '').trim();
+  if (s) return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+  return SIT_STATUS[o.status] || '–';
+}
+function cardPedido(p) {
+  const { n, canc } = passoPedido(p), ovs = p.ovs || [];
+  // verde = etapa concluída · listrado azul = etapa em andamento (a próxima) · cinza = ainda não
+  const tl = PASSOS.map((nome, i) => `<div class="${canc ? '' : i <= n ? 'ok' : i === n + 1 ? 'at' : ''}" title="${i <= n ? 'Concluído' : i === n + 1 ? 'Em andamento' : 'Pendente'}"><i></i><small>${nome}</small></div>`).join('');
+  const nfs = nfsPedido(p);
+  const soVenda = nfs.length && nfs.every(f => f.tipo === 'venda');
+  const etapa = canc ? 'Cancelado' : n >= 5 ? 'Entregue' :
+    n === 4 ? (soVenda ? 'Nota de venda emitida · aguardando remessa' : ovs.some(o => o.status === 'parcial') ? 'Faturado parcial · material enviado' : 'Faturado · material enviado') :
+    n === 3 ? (p.liberacaoFinanceira ? `Liberado no crédito${p.liberacaoFinanceira.em ? ' em ' + fData(p.liberacaoFinanceira.em) : ''} · faturamento até ${fData(diasUteis(p.liberacaoFinanceira.em, 7))}` : 'Pagamento efetuado · aguardando liberação no crédito') :
+    n === 2 ? 'OV liberada · aguardando pagamento' :
+    n === 1 ? 'OV implantada · aguardando liberação da WEG' :
+    'Pedido enviado à THP · aguardando implantação da OV';
+  const libDe = ov => (p.ovsEmail || []).find(o => String(o.ov) === String(ov));
+  const libTxt = o => o && o.cancelada ? `❌ Cancelada${o.canceladaEm ? ' em ' + fData(o.canceladaEm) : ''}` : o && o.liberada ? `✅ Liberada${o.liberadaEm ? ' em ' + fData(o.liberadaEm) : ''}` : n >= 3 ? '✅ Liberada' : '⏳ Aguardando liberação';
+  const TIPO_NF = { venda: 'NF de venda', remessa: 'NF de remessa', faturamento: 'NF' };
+  // data planejada do Easy (WEG): só faz sentido depois do pagamento e se ainda não passou
+  const prev = ovs.map(o => o.previsaoFaturamento).filter(Boolean).sort().pop();
+  // Mesmo quadro para toda OV — venha do Easy (ligada pela #tag) ou só do histórico de e-mails.
+  const ovsTag = new Set(ovs.map(o => String(o.ov)));
+  const soEmail = (p.ovsEmail || []).filter(o => !ovsTag.has(String(o.ov)));
+  const linhasOv = [
+    ...ovs.map(o => ({ ov: o.ov, lib: libDe(o.ov), valor: o.valorTotal, faturado: o.valorFaturado, implantada: o.criadaEm || libDe(o.ov)?.implantadaEm, situacao: situacaoOv(o) })),
+    ...soEmail.map(o => ({ ov: o.ov, lib: o, valor: ovs.length + soEmail.length === 1 ? p.valor : null, faturado: n >= 4 ? (nfs.filter(f => f.tipo !== 'remessa' && f.valor != null).reduce((t, f) => t + Number(f.valor), 0) || (ovs.length + soEmail.length === 1 ? p.valor : null)) : 0,  // NF sem valor (veio por e-mail) → valor do pedido
+      implantada: o.implantadaEm, situacao: o.cancelada ? 'Cancelado' : n >= 5 ? 'Entregue' : n >= 4 ? (soVenda ? 'Faturado (nota de venda)' : 'Faturado') : 'Aberto' })),
+  ];
+  const ovHtml = linhasOv.map(o => `
+      <div class="pd-grid">
+        <div><small>OV</small><b>${esc(o.ov)}</b></div>
+        <div><small>Liberação WEG</small>${libTxt(o.lib)}</div>
+        <div><small>Valor da OV</small>${fMoeda(o.valor)}</div>
+        <div><small>Faturado</small>${fMoeda(o.faturado)}</div>
+        <div><small>Implantada em</small>${fData(o.implantada)}</div>
+        <div><small>Situação</small>${esc(o.situacao || '–')}</div>
+      </div>`).join('');
+  const ovEmailHtml = '';
+  const nfHtml = nfs.map(f => `<div class="pd-nf">🧾 <b>${TIPO_NF[f.tipo] || 'NF'}${f.nf ? ' ' + esc(f.nf) : ' emitida'}</b> · ${fData(f.emissao)}${f.valor != null ? ' · ' + fMoeda(f.valor) : ''}${f.ov ? ` · OV ${esc(f.ov)}` : ''}${f.remessaOv ? ` · remessa na OV ${esc(f.remessaOv)}` : ''}${f.transportadora ? ` · ${esc(f.transportadora)}` : ''}</div>`).join('');
+  return `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div><b>${esc(titulo(p.cliente || p.titulo))}</b><div class="pd-tag">${esc(p.titulo || '')} · pedido ${esc(p.tag)}${dataPd(p) ? ` · ${fData(dataPd(p))}` : ''}</div></div>
+        <div style="text-align:right;white-space:nowrap"><b>${fMoeda(p.valor)}</b></div>
+      </div>
+      <div class="pd-tl ${canc ? 'canc' : ''}">${tl}</div>
+      <div class="pd-etapa ${canc ? 'canc' : n >= 5 ? 'fim' : ''}">${etapa}</div>
+      ${pagoPedido(p) ? `<div style="font-size:12px;color:#12a150;margin-top:4px">💳 Comprovante de pagamento recebido${p.pagamentoEm ? ' em ' + fData(p.pagamentoEm) : ''}</div>` : ''}
+      ${!canc && n === 3 && prev && prev.slice(0, 10) >= new Date().toLocaleDateString('sv-SE') ? `<div style="font-size:12px;color:var(--txt2);margin-top:4px">Previsão de faturamento: <b>${fData(prev)}</b></div>` : ''}
+      ${ovHtml}${ovEmailHtml}${nfHtml}
+      ${!ovHtml && !ovEmailHtml && !nfHtml ? '<div style="font-size:12px;color:var(--txt3);margin-top:8px">A OV aparece aqui assim que o pedido for implantado na WEG.</div>' : ''}
+    </div>`;
+}
+

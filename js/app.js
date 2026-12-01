@@ -1,0 +1,497 @@
+/*
+ * Portal do Integrador THP — login, configurador de kits (aba Novo pedido) e folha do pedido em PDF.
+ * A montagem do kit está em kit.js (mesma lógica da planilha WEG). O acompanhamento está em acompanhamento.js.
+ */
+'use strict';
+
+// ── Utilitários (também usados por acompanhamento.js) ──
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n, d = 0) => n == null || isNaN(n) ? '–' : Number(n).toLocaleString('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fData = d => !d ? '–' : String(d).startsWith('9999') ? 'indeterminada' : String(d).slice(0, 10).split('-').reverse().join('/');
+const titulo = s => String(s || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+const digitos = t => String(t || '').replace(/\D/g, '');
+const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+const brl = v => 'R$ ' + fmt(v, 2);
+const fQtd = v => fmt(v, Number.isInteger(+v) ? 0 : 2);
+let ABA = 'pedido';
+
+async function api(url, opts = {}) {
+  const r = await fetch(url, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (r.status === 401) { mostrarLogin(); throw new Error('login'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || ('Erro ' + r.status));
+  return d;
+}
+
+// ── Estado ──
+let CAT = null, ME = null;
+const UFS_REGIAO = {
+  Norte: ['AC', 'AM', 'AP', 'PA', 'RO', 'RR', 'TO'], Nordeste: ['AL', 'BA', 'CE', 'MA', 'PB', 'PE', 'PI', 'RN', 'SE'],
+  'Centro Oeste': ['DF', 'GO', 'MS', 'MT'], Sudeste: ['ES', 'MG', 'RJ', 'SP'], Sul: ['PR', 'RS', 'SC'],
+};
+const st = {
+  sistema: 'string', inversores: [{ nome: '', qtd: 1 }], baterias: [], extras: [], ajustes: {},
+};
+const RASCUNHO = 'thp_portal_rascunho_v1';
+
+// ── Login ──
+function mostrarLogin() { $('app').hidden = true; $('login').hidden = false; $('lEmail').focus(); }
+$('fLogin').onsubmit = async e => {
+  e.preventDefault();
+  $('bEntrar').disabled = true; $('lMsg').textContent = '';
+  try {
+    await api('/api/login', { method: 'POST', body: JSON.stringify({ email: $('lEmail').value.trim(), senha: $('lSenha').value }) });
+    $('lSenha').value = '';
+    await iniciar();
+  } catch (err) { if (err.message !== 'login') $('lMsg').textContent = err.message; else $('lMsg').textContent = 'E-mail ou senha inválidos.'; }
+  finally { $('bEntrar').disabled = false; }
+};
+$('bSair').onclick = async () => { await fetch('/api/sair', { method: 'POST' }); location.reload(); };
+
+async function iniciar() {
+  try { ME = await api('/api/me'); } catch (e) { if (e.message !== 'login') alert(e.message); return; }
+  $('login').hidden = true; $('app').hidden = false;
+  $('uNome').textContent = ME.nome + (ME.integrador && ME.integrador !== ME.nome ? ` · ${ME.integrador}` : '');
+  if (ME.thp && ME.simulacoes.length) {
+    $('simulaBox').hidden = false;
+    $('simula').innerHTML = '<option value="">— meu login —</option>' + ME.simulacoes.map(s => `<option value="${s.chave}">${esc(s.nome)}</option>`).join('');
+    $('simula').onchange = async e => { ME = await api('/api/me' + (e.target.value ? '?como=' + e.target.value : '')); calcular(); };
+  }
+  if (!CAT) {
+    try { CAT = await api('/api/catalogo'); } catch (e) { if (e.message !== 'login') alert('Não foi possível carregar a lista de preços: ' + e.message); return; }
+    montarFormulario();
+  }
+  calcular();
+  try { PD_CFG = await api('/api/pedidos/config'); } catch (e) { PD_CFG = { ativo: false }; }
+  $('abaAcomp').hidden = !PD_CFG.ativo;
+}
+
+// ── Abas ──
+document.querySelectorAll('.aba').forEach(b => b.onclick = () => {
+  ABA = b.dataset.aba;
+  document.querySelectorAll('.aba').forEach(x => x.classList.toggle('on', x === b));
+  $('vPedido').hidden = ABA !== 'pedido';
+  $('vAcomp').hidden = ABA !== 'acomp';
+  if (ABA === 'acomp') { if (!pdDe && PEDIDOS === null) pdDe = diasAtras(30); renderPedidos(); }
+});
+$('busca').oninput = () => { if (ABA === 'acomp') renderPedidos(); };
+
+// ── Formulário ──
+const itensDe = f => CAT.itens.filter(f);
+const opt = (v, t, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(t)}</option>`;
+const campo = k => document.querySelector(`[data-c="${k}"]`);
+
+function montarFormulario() {
+  const ufs = Object.keys(CAT.ufs).sort();
+  const ufOpts = '<option value="">—</option>' + ufs.map(u => opt(u, `${u} - ${CAT.ufs[u]}`)).join('');
+  $('cUf').innerHTML = ufOpts; $('cUfInst').innerHTML = ufOpts;
+  $('rLista').innerHTML = `Tabela vigente: <b>${esc(CAT.lista)}</b>`;
+  $('sModulo').innerHTML = itensDe(i => i.sec === 'modulo').map(m => opt(m.nome, `${m.nome} · SAP ${m.sap}`)).join('');
+  $('sMicro').innerHTML = itensDe(i => i.sec === 'inversor' && /micro/i.test(i.tipo)).map(m => opt(m.nome, `${m.nome} · ${fmt(m.kw, 1)} kW · ${m.entradas} módulos`)).join('');
+  $('sMicro').value = Kit.MICRO_M024;
+  $('pFrete').innerHTML = CAT.frete.map(f => opt(f.nome, `${f.nome}${f.fator !== 1 ? ` (+${fmt((f.fator - 1) * 100, 1)}%)` : ''}`)).join('');
+  condicoes();
+  // Itens adicionais: tudo que não é módulo nem estrutura de solo/carport (essas vêm pela etapa Estrutura)
+  $('dlItens').innerHTML = itensDe(i => i.sec !== 'modulo' && i.tipo !== 'Estrutura para solo fixo' && i.sap && i.sap !== '-')
+    .map(i => `<option value="${esc(i.nome)}">${esc(i.tipo)} · SAP ${esc(i.sap)}</option>`).join('');
+
+  document.querySelectorAll('input[name=tipoCli]').forEach(r => r.onchange = () => { tipoCliente(); condicoes(); calcular(); });
+  document.querySelectorAll('input[name=sistema]').forEach(r => r.onchange = () => { st.sistema = r.value; st.ajustes = {}; sistemaUi(); calcular(); });
+  $('cUf').onchange = () => { cidadesUf($('cUf').value, 'dlCidades'); freteAuto(); calcular(); };
+  $('cUfInst').onchange = () => { cidadesUf($('cUfInst').value, 'dlCidadesInst'); freteAuto(); calcular(); };
+  $('cOutroLocal').onchange = () => { document.querySelectorAll('.loc2').forEach(x => x.hidden = !$('cOutroLocal').checked); freteAuto(); calcular(); };
+  ['cCidade', 'cCidadeInst'].forEach(id => $(id).onchange = () => { $(id).value = semAcento($(id).value).toUpperCase().trim(); calcular(); });
+  $('sModulo').onchange = () => { st.ajustes = {}; kwpParaQtd(); calcular(); };
+  $('sQtd').oninput = () => { $('sKwp').value = ''; calcular(); };
+  $('sKwp').oninput = () => { kwpParaQtd(); calcular(); };
+  $('sMicro').onchange = calcular;
+  $('sStringBox').onchange = calcular; $('sGarantia').onchange = calcular;
+  $('bAddInv').onclick = () => { st.inversores.push({ nome: '', qtd: 1 }); listaInversores(); calcular(); };
+  $('bAddBat').onclick = () => { st.baterias.push({ nome: '', qtd: 1 }); listaBaterias(); calcular(); };
+  ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas', 'eIso'].forEach(id => $(id).oninput = () => { estruturaUi(); calcular(); });
+  $('pFrete').onchange = calcular; $('pCond').onchange = () => { condNota(); calcular(); };
+  $('bAddExtra').onclick = addExtra;
+  $('xBusca').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addExtra(); } };
+  $('bRestaurar').onclick = () => { st.ajustes = {}; calcular(); };
+  $('bFolha').onclick = gerarFolha;
+  $('bEmail').onclick = abrirEmail;
+  $('bNovo').onclick = () => { if (confirm('Limpar todos os campos deste pedido?')) { try { localStorage.removeItem(RASCUNHO); } catch (e) {} location.reload(); } };
+  document.querySelectorAll('#cCliente [data-c], #pObs').forEach(el => el.addEventListener('input', () => { el.classList.remove('erro'); salvarRascunho(); }));
+
+  sistemaUi();            // cria as opções de estrutura antes de restaurar o rascunho
+  restaurarRascunho();
+  tipoCliente(); sistemaUi(); estruturaUi(); condNota();
+}
+
+function cidadesUf(uf, dl) {
+  $(dl).innerHTML = CAT.cidades.filter(c => c[0] === uf).map(c => `<option value="${esc(c[1])}">`).join('');
+}
+function tipoCliente() {
+  const pf = document.querySelector('input[name=tipoCli]:checked').value === 'PF';
+  document.querySelectorAll('#cCliente .pf').forEach(x => x.hidden = !pf);
+  document.querySelectorAll('#cCliente .pj').forEach(x => x.hidden = pf);
+}
+function condicoes() {
+  const pf = document.querySelector('input[name=tipoCli]:checked')?.value === 'PF';
+  const atual = $('pCond').value;
+  const ops = [['V000', 'À vista – depósito/transferência (V000)'], ['VB00', 'À vista – boleto (VB00)']];
+  if (!pf) CAT.cartao.forEach(c => ops.push([c.codigo, `Cartão de crédito ${c.prazo} (${c.codigo})`]));
+  if (!pf) ops.push(['OUTRA', 'Outra condição (descrever nas observações)']);
+  $('pCond').innerHTML = ops.map(([v, t]) => opt(v, t)).join('');
+  if (ops.some(o => o[0] === atual)) $('pCond').value = atual;
+  condNota();
+}
+function condNota() {
+  const c = CAT && CAT.cartao.find(x => x.codigo === $('pCond').value);
+  const pf = document.querySelector('input[name=tipoCli]:checked')?.value === 'PF';
+  $('pNota').textContent = c ? `Pagamento em cartão tem custo financeiro de ${fmt(c.custo * 100, 2)}% na WEG — a THP confirma o valor final antes de implantar.`
+    : pf ? 'Pessoa física: pagamento somente à vista (depósito ou boleto).' : '';
+}
+function freteAuto() {
+  const uf = localUf();
+  if (!uf || !CAT) return;
+  const reg = Object.keys(UFS_REGIAO).find(r => UFS_REGIAO[r].includes(uf));
+  const f = CAT.frete.find(x => x.nome.endsWith('Região ' + reg));
+  if (f) $('pFrete').value = f.nome;
+}
+const localUf = () => $('cOutroLocal').checked && $('cUfInst').value ? $('cUfInst').value : $('cUf').value;
+const localCidade = () => $('cOutroLocal').checked && $('cCidadeInst').value ? $('cCidadeInst').value : $('cCidade').value;
+
+function kwpParaQtd() {
+  const kwp = parseFloat(String($('sKwp').value).replace(',', '.'));
+  const m = CAT.itens.find(i => i.nome === $('sModulo').value);
+  if (kwp > 0 && m) $('sQtd').value = Math.ceil(kwp * 1000 / m.wp);
+}
+
+function sistemaUi() {
+  const s = st.sistema;
+  document.querySelector(`input[name=sistema][value=${s}]`).checked = true;
+  $('boxMicro').hidden = s !== 'micro';
+  $('boxInv').hidden = s === 'micro';
+  $('boxBat').hidden = s !== 'hibrido';
+  if (s === 'hibrido' && !st.baterias.length) st.baterias.push({ nome: 'SBW200 CB115 W00', qtd: 1 });
+  st.inversores = st.inversores.filter(x => !x.nome || invOpcoes().some(i => i.nome === x.nome));
+  if (!st.inversores.length) st.inversores.push({ nome: '', qtd: 1 });
+  listaInversores(); listaBaterias();
+  const tipos = s === 'micro' ? Kit.ESTRUTURAS_MICRO : Object.keys(Kit.ESTRUTURAS);
+  const atual = $('eTipo').value;
+  $('eTipo').innerHTML = tipos.map(k => opt(k, Kit.ESTRUTURAS[k])).join('');
+  $('eTipo').value = tipos.includes(atual) ? atual : 'nenhuma';
+  estruturaUi();
+}
+function invOpcoes() {
+  const hib = /^SIW(200|400)H /;
+  return itensDe(i => i.sec === 'inversor' && /^Inversor/.test(i.tipo) && !/micro/i.test(i.tipo) && i.kw)
+    .filter(i => st.sistema === 'hibrido' ? hib.test(i.nome) : true);
+}
+function listaInversores() {
+  const ops = invOpcoes();
+  $('listaInv').innerHTML = st.inversores.map((x, k) => `
+    <div class="linha-inv">
+      <select class="inp" data-inv="${k}"><option value="">— escolha o inversor —</option>${ops.map(i => opt(i.nome, `${i.nome} · ${fmt(i.kw, 1)} kW · ${i.tipo.replace('Inversor ', '')}`, i.nome === x.nome)).join('')}</select>
+      <input class="inp" type="number" min="1" step="1" value="${x.qtd}" data-invq="${k}" aria-label="Quantidade">
+      <button class="x" type="button" data-invx="${k}" title="Remover">✕</button>
+    </div>`).join('');
+  $('listaInv').querySelectorAll('[data-inv]').forEach(s => s.onchange = () => { st.inversores[s.dataset.inv].nome = s.value; calcular(); });
+  $('listaInv').querySelectorAll('[data-invq]').forEach(s => s.oninput = () => { st.inversores[s.dataset.invq].qtd = s.value; calcular(); });
+  $('listaInv').querySelectorAll('[data-invx]').forEach(b => b.onclick = () => { st.inversores.splice(+b.dataset.invx, 1); if (!st.inversores.length) st.inversores.push({ nome: '', qtd: 1 }); listaInversores(); calcular(); });
+}
+function listaBaterias() {
+  const ops = itensDe(i => i.sec === 'bateria');
+  $('listaBat').innerHTML = st.baterias.map((x, k) => `
+    <div class="linha-inv">
+      <select class="inp" data-bat="${k}"><option value="">— escolha —</option>${ops.map(i => opt(i.nome, `${i.nome} · ${i.tipo}`, i.nome === x.nome)).join('')}</select>
+      <input class="inp" type="number" min="1" step="1" value="${x.qtd}" data-batq="${k}" aria-label="Quantidade">
+      <button class="x" type="button" data-batx="${k}" title="Remover">✕</button>
+    </div>`).join('') || '<p class="nota">Nenhuma bateria adicionada.</p>';
+  $('listaBat').querySelectorAll('[data-bat]').forEach(s => s.onchange = () => { st.baterias[s.dataset.bat].nome = s.value; calcular(); });
+  $('listaBat').querySelectorAll('[data-batq]').forEach(s => s.oninput = () => { st.baterias[s.dataset.batq].qtd = s.value; calcular(); });
+  $('listaBat').querySelectorAll('[data-batx]').forEach(b => b.onclick = () => { st.baterias.splice(+b.dataset.batx, 1); listaBaterias(); calcular(); });
+}
+function estruturaUi() {
+  const t = $('eTipo').value;
+  document.querySelectorAll('.eFibro').forEach(x => x.hidden = t !== 'fibrocimento');
+  document.querySelectorAll('.eMetal').forEach(x => x.hidden = !(t === 'metalico' && st.sistema !== 'micro'));
+  document.querySelectorAll('.eCarport').forEach(x => x.hidden = t !== 'carport');
+  document.querySelectorAll('.eIso').forEach(x => x.hidden = !['ceramico', 'fibrocimento', 'solo'].includes(t));
+  $('eNota').textContent = t === 'fibrocimento' ? 'Região do telhado conforme o mapa de regiões de instalação da WEG (H ou I; ou H, I, F, G ou J).'
+    : t === 'carport' ? 'Carport GSFW-40 V2: cada 2 vagas = 15 módulos; compatível só com módulos de 2,701 m².'
+    : t === 'solo' ? 'Estrutura fixa de solo dimensionada pela isopleta da cidade.' : '';
+}
+function addExtra() {
+  const v = $('xBusca').value.trim();
+  const it = CAT.itens.find(i => i.nome === v) || CAT.itens.find(i => i.sap === v && i.sec !== 'modulo');
+  if (!it) { $('xBusca').classList.add('erro'); return; }
+  $('xBusca').classList.remove('erro');
+  st.extras.push({ nome: it.nome, qtd: Math.max(1, +$('xQtd').value || 1) });
+  $('xBusca').value = ''; $('xQtd').value = 1;
+  listaExtras(); calcular();
+}
+function listaExtras() {
+  $('listaExtras').innerHTML = st.extras.map((x, k) => `
+    <div class="linha-inv"><div>${esc(x.nome)}</div>
+      <input class="inp" type="number" min="1" step="1" value="${x.qtd}" data-xq="${k}" aria-label="Quantidade">
+      <button class="x" type="button" data-xx="${k}" title="Remover">✕</button></div>`).join('');
+  $('listaExtras').querySelectorAll('[data-xq]').forEach(s => s.oninput = () => { st.extras[s.dataset.xq].qtd = s.value; calcular(); });
+  $('listaExtras').querySelectorAll('[data-xx]').forEach(b => b.onclick = () => { st.extras.splice(+b.dataset.xx, 1); listaExtras(); calcular(); });
+}
+
+// ── Cálculo ──
+let ULTIMO = null;
+function config() {
+  return {
+    sistema: st.sistema === 'micro' ? 'micro' : 'string',
+    modulo: $('sModulo').value, qtdModulos: +$('sQtd').value || 0,
+    micro: $('sMicro').value,
+    inversores: st.inversores.filter(x => x.nome),
+    stringBox: $('sStringBox').checked, garantiaEstendida: $('sGarantia').checked,
+    uf: localUf(), cidade: semAcento(localCidade()).toUpperCase().trim(),
+    isopleta: $('eIso').value ? +$('eIso').value : null,
+    estrutura: { tipo: $('eTipo').value, fixacao: $('eFixacao').value, regiao: $('eRegiao').value, perfil: $('ePerfil').value,
+                 fileiras: +$('eFileiras').value || 1, vagas: +$('eVagas').value || 0 },
+    extras: [...(st.sistema === 'hibrido' ? st.baterias.filter(x => x.nome) : []), ...st.extras],
+  };
+}
+function calcular() {
+  if (!CAT || !ME) return;
+  const cfg = config();
+  const kit = Kit.montarKit(CAT, cfg);
+  // Ajustes manuais de quantidade na tabela (0 = item retirado)
+  const linhas = kit.linhas.map(l => {
+    const k = l.nome;
+    if (k in st.ajustes) return { ...l, sugerido: l.qtd, qtd: st.ajustes[k], alterado: st.ajustes[k] !== l.qtd };
+    return { ...l, sugerido: l.qtd };
+  });
+  const frete = (CAT.frete.find(f => f.nome === $('pFrete').value) || { fator: 1 }).fator;
+  const preco = Kit.precificar(linhas.filter(l => l.qtd > 0), frete, ME.fator);
+  const porNome = Object.fromEntries(preco.linhas.map(l => [l.nome, l]));
+  ULTIMO = { cfg, kit, linhas: linhas.map(l => porNome[l.nome] ? { ...l, ...porNome[l.nome] } : { ...l, unit: 0, total: 0 }), preco, frete };
+  renderComp(); renderResumo(); salvarRascunho();
+}
+
+function renderComp() {
+  const { linhas } = ULTIMO;
+  const mod = linhas.filter(l => l.grupo === 'modulo'), dem = linhas.filter(l => l.grupo !== 'modulo');
+  const linha = l => `
+    <tr class="${l.alterado ? 'alt' : ''} ${l.qtd <= 0 ? 'fora' : ''}">
+      <td class="q"><input type="number" min="0" step="1" value="${l.qtd}" data-aj="${esc(l.nome)}" ${l.precoFixo || l.grupo === 'modulo' ? 'disabled' : ''} title="${l.alterado ? 'Sugerido: ' + fQtd(l.sugerido) : ''}"></td>
+      <td>${esc(l.nome)}<small>${esc(l.tipo)}${l.detalhe ? ' · ' + esc(l.detalhe) : ''}${l.alterado ? ` · sugerido ${fQtd(l.sugerido)}` : ''}</small></td>
+      <td>${esc(l.sap)}</td>
+      <td class="v">${l.qtd > 0 ? brl(l.unit) : '–'}</td>
+      <td class="v">${l.qtd > 0 ? brl(l.total) : '–'}</td>
+      <td>${l.grupo === 'modulo' || l.precoFixo || l.manual ? '' : `<button class="x" type="button" data-rm="${esc(l.nome)}" title="${l.qtd > 0 ? 'Retirar do kit' : 'Voltar ao kit'}">${l.qtd > 0 ? '✕' : '↺'}</button>`}</td>
+    </tr>`;
+  $('tComp').innerHTML = !linhas.length ? '<tr><td colspan="6" class="nota">Escolha o módulo e a quantidade.</td></tr>'
+    : `<tr class="grupo"><td colspan="6">Módulos</td></tr>${mod.map(linha).join('')}<tr class="grupo"><td colspan="6">Demais equipamentos</td></tr>${dem.map(linha).join('')}`;
+  $('tComp').querySelectorAll('[data-aj]').forEach(i => i.onchange = () => { st.ajustes[i.dataset.aj] = Math.max(0, +i.value || 0); calcular(); });
+  $('tComp').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+    const l = ULTIMO.linhas.find(x => x.nome === b.dataset.rm);
+    if (l.qtd > 0) st.ajustes[l.nome] = 0; else delete st.ajustes[l.nome];
+    calcular();
+  });
+  $('bRestaurar').hidden = !Object.keys(st.ajustes).length;
+}
+
+function renderResumo() {
+  const { kit, preco } = ULTIMO;
+  $('rKwp').textContent = kit.kwp ? fmt(kit.kwp, 2) + ' kWp' : '–';
+  $('rMod').textContent = fmt(+$('sQtd').value || 0);
+  $('rSobreL').textContent = kit.sobredim != null && kit.sobredim <= 1 ? 'Subdimens.' : 'Sobredimens.';
+  $('rSobre').textContent = kit.sobredim != null ? fmt(kit.sobredim * 100, 1) + '%' : '–';
+  $('rArea').textContent = kit.area ? fmt(kit.area, 2) + ' m²' : '–';
+  $('rVMod').textContent = brl(preco.modulos);
+  $('rVDem').textContent = brl(preco.demais);
+  $('rTotal').textContent = brl(preco.total);
+  $('rFator').textContent = `Fator ${fmt(ME.fator, 6)} · ${ME.rotulo}${ME.simulando ? ' (simulação: ' + ME.simulando + ')' : ''} · frete ×${fmt(ULTIMO.frete, 3)}`;
+  const av = [...kit.avisos];
+  if (!ME.cadastrado) av.unshift('Desconto do seu cadastro ainda não informado: valores calculados no fator A. A THP confirma o valor final.');
+  if (kit.isopleta) av.push(`Isopleta da instalação: ${kit.isopleta} m/s.`);
+  $('rAvisos').innerHTML = av.map(a => `<div class="${/^Isopleta|^A quantidade|^A montagem/.test(a) ? 'inf' : ''}">${esc(a)}</div>`).join('');
+}
+
+// ── Validação ──
+function cpfOk(c) {
+  c = digitos(c); if (c.length !== 11 || /^(\d)\1+$/.test(c)) return false;
+  const dv = n => { let s = 0; for (let i = 0; i < n; i++) s += +c[i] * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === +c[9] && dv(10) === +c[10];
+}
+function cnpjOk(c) {
+  c = digitos(c); if (c.length !== 14 || /^(\d)\1+$/.test(c)) return false;
+  const dv = n => { const p = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]; let s = 0; for (let i = 0; i < n; i++) s += +c[i] * p[i]; const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  return dv(12) === +c[12] && dv(13) === +c[13];
+}
+const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(e || '').trim());
+function cliente() {
+  const v = k => { const el = campo(k); return el.type === 'checkbox' ? el.checked : el.value.trim(); };
+  const pf = document.querySelector('input[name=tipoCli]:checked').value === 'PF';
+  return { pf, razao: v('razao'), cnpj: v('cnpj'), ie: v('ie'), contribuinte: v('contribuinte'), nome: v('nome'), cpf: v('cpf'),
+    nascimento: v('nascimento'), endereco: v('endereco'), cep: v('cep'), uf: v('uf'), cidade: semAcento(v('cidade')).toUpperCase(),
+    maps: v('maps'), email: v('email'), emailXml: v('emailXml'), telefone: v('telefone'), entrega: v('entrega'), rural: v('rural'),
+    outroLocal: v('outroLocal'), ufInst: v('ufInst'), cidadeInst: semAcento(v('cidadeInst')).toUpperCase() };
+}
+function validar() {
+  const c = cliente(), erros = [];
+  document.querySelectorAll('.inp.erro').forEach(x => x.classList.remove('erro'));
+  const falta = (k, msg) => { campo(k).classList.add('erro'); erros.push(msg); };
+  if (c.pf) {
+    if (!c.nome) falta('nome', 'Nome completo do cliente.');
+    if (!cpfOk(c.cpf)) falta('cpf', 'CPF inválido.');
+    if (!c.nascimento) falta('nascimento', 'Data de nascimento (pessoa física).');
+    if (!['V000', 'VB00'].includes($('pCond').value)) erros.push('Pessoa física: pagamento somente à vista.');
+  } else {
+    if (!c.razao) falta('razao', 'Razão social do cliente.');
+    if (!cnpjOk(c.cnpj)) falta('cnpj', 'CNPJ inválido.');
+    if (!c.contribuinte) falta('contribuinte', 'Informe se o cliente é contribuinte de ICMS.');
+  }
+  if (c.endereco.split(',').length < 3) falta('endereco', 'Endereço no formato "Rua, número, bairro".');
+  if (!/^\d{5}-?\d{3}$/.test(c.cep)) falta('cep', 'CEP no formato 00000-000.');
+  if (!c.uf) falta('uf', 'UF do cliente.');
+  if (!c.cidade) falta('cidade', 'Cidade do cliente.');
+  else if (c.uf && !CAT.cidades.some(x => x[0] === c.uf && x[1] === c.cidade)) falta('cidade', `Cidade "${c.cidade}" não encontrada em ${c.uf} — escolha na lista.`);
+  if (!emailOk(c.email)) falta('email', 'E-mail de contato inválido.');
+  if (!emailOk(c.emailXml)) falta('emailXml', 'E-mail para XML inválido.');
+  const tel = digitos(c.telefone);
+  if (tel.length < 10 || tel.length > 11) falta('telefone', 'Telefone para agendamento com DDD.');
+  if (c.outroLocal && (!c.ufInst || !c.cidadeInst)) falta('cidadeInst', 'Cidade da instalação.');
+  if (!(+$('sQtd').value > 0)) erros.push('Quantidade de módulos.');
+  if (st.sistema !== 'micro' && !st.inversores.some(x => x.nome && +x.qtd > 0)) erros.push('Escolha o(s) inversor(es).');
+  if (st.sistema === 'hibrido' && !st.baterias.some(x => x.nome && +x.qtd > 0)) erros.push('Kit híbrido: inclua a(s) bateria(s).');
+  if ($('pCond').value === 'OUTRA' && !$('pObs').value.trim()) erros.push('Descreva a condição de pagamento nas observações.');
+  const bloq = ULTIMO.kit.avisos.filter(a => /não há kit|não há estrutura|não está na lista|Informe a cidade/i.test(a));
+  bloq.forEach(a => erros.push(a));
+  $('rErros').innerHTML = erros.length ? `<b>Antes de gerar a folha, corrija:</b><ul>${erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : '';
+  if (erros.length) { const p = document.querySelector('.inp.erro'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  return erros.length ? null : c;
+}
+
+// ── Folha do pedido (PDF pelo "Salvar como PDF" do navegador) ──
+const fDoc = (c, pf) => pf ? digitos(c).replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : digitos(c).replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
+const fTel = t => { const d = digitos(t); return d.length === 11 ? d.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3') : d.replace(/^(\d{2})(\d{4})(\d{4})$/, '($1) $2-$3'); };
+const fCep = c => digitos(c).replace(/^(\d{5})(\d{3})$/, '$1-$2');
+const nomeCli = c => c.pf ? c.nome : c.razao;
+function numeroPedido() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${String(d.getFullYear()).slice(2)}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+function descricaoSistema() {
+  if (st.sistema === 'micro') return 'Kit Microinversor';
+  if (st.sistema === 'hibrido') return 'Kit Híbrido com Bateria';
+  return 'Kit Inversor String';
+}
+function gerarFolha() {
+  calcular();
+  const c = validar();
+  if (!c) return;
+  const { kit, preco, cfg } = ULTIMO;
+  const linhas = ULTIMO.linhas.filter(l => l.qtd > 0);
+  const nPed = numeroPedido(), hoje = new Date().toLocaleDateString('pt-BR');
+  const cond = $('pCond').selectedOptions[0].textContent;
+  const local = `${cfg.cidade} · ${cfg.uf} - ${CAT.ufs[cfg.uf] || ''}`;
+  const dados = (c.pf ? [
+    ['Nome', c.nome], ['CPF', fDoc(c.cpf, true)], ['Data de nascimento', fData(c.nascimento)],
+  ] : [
+    ['Razão social', c.razao], ['CNPJ', fDoc(c.cnpj)], ['Inscrição estadual', c.ie || '–'], ['Contribuinte de ICMS', c.contribuinte],
+  ]).concat([
+    ['Endereço', c.endereco], ['CEP', fCep(c.cep)], ['Cidade - UF', `${c.cidade} - ${c.uf}`],
+    ['Localização (Maps)', c.maps || '–'], ['E-mail de contato', c.email], ['E-mail para XML da NF', c.emailXml],
+    ['Telefone para agendar a entrega', fTel(c.telefone)],
+    ['Entrega', c.entrega === 'integrador' ? 'No endereço do integrador (combinar com a transportadora)' : 'No endereço do cliente'],
+    ['Zona rural', c.rural ? 'Sim — estrada de chão' : 'Não'],
+    ['Condição de pagamento', cond],
+  ]);
+  if (c.outroLocal) dados.push(['Local da instalação', `${c.cidadeInst} - ${c.ufInst}`]);
+  const obs = $('pObs').value.trim();
+  const avisos = kit.avisos.filter(a => !/^A montagem|^A quantidade de cabo/.test(a));
+  $('folha').innerHTML = `
+    <div class="f-top">
+      <div><h1>PEDIDO DE COMPRA</h1><div class="f-sub">Gerador Fotovoltaico · ${esc(descricaoSistema())}</div></div>
+      <div class="f-dir"><b>Nº ${esc(nPed)}</b>${esc(hoje)}<br>THP Representações · WEG</div>
+    </div>
+    <div class="f-blocos">
+      <div><small>Cliente</small><span>${esc(nomeCli(c))}</span></div>
+      <div><small>Tabela vigente</small><span>${esc(CAT.lista)}</span></div>
+      <div><small>Modalidade de frete</small><span>${esc($('pFrete').value)}</span></div>
+      <div><small>Local da instalação</small><span>${esc(local)}</span></div>
+      <div><small>Integrador</small><span>${esc(ME.integrador || ME.nome)} · ${esc(ME.email)}</span></div>
+      <div><small>Estrutura</small><span>${esc(Kit.ESTRUTURAS[cfg.estrutura.tipo])}${kit.isopleta && ['ceramico', 'fibrocimento', 'solo'].includes(cfg.estrutura.tipo) ? ` · isopleta ${kit.isopleta} m/s` : ''}</span></div>
+    </div>
+    <div class="f-kpis">
+      <div><small>Potência CC</small><b>${fmt(kit.kwp, 2)} kWp</b></div>
+      <div><small>Módulos</small><b>${fmt(cfg.qtdModulos)}</b></div>
+      <div><small>${kit.sobredim != null && kit.sobredim <= 1 ? 'Subdimens.' : 'Sobredimens.'}</small><b>${kit.sobredim != null ? fmt(kit.sobredim * 100, 1) + '%' : '–'}</b></div>
+      <div><small>Área</small><b>${fmt(kit.area, 2)} m²</b></div>
+    </div>
+    <h3>Composição do kit</h3>
+    <table><thead><tr><th class="q">Qtd.</th><th>Descrição</th><th class="s">SAP</th></tr></thead>
+      <tbody>${linhas.map(l => `<tr><td class="q">${fQtd(l.qtd)}</td><td>${esc(l.nome)}${l.detalhe ? ` <span style="color:#64748b">(${esc(l.detalhe)})</span>` : ''}</td><td class="s">${esc(l.sap)}</td></tr>`).join('')}</tbody></table>
+    <div class="f-inv quebra">
+      <table><thead><tr><th>Composição do investimento</th><th style="text-align:right">Valor</th></tr></thead>
+        <tbody><tr><td>Módulos</td><td>${brl(preco.modulos)}</td></tr><tr><td>Demais equipamentos</td><td>${brl(preco.demais)}</td></tr></tbody></table>
+      <div class="f-total"><small>Investimento total</small><b>${brl(preco.total)}</b><span>Fator ${fmt(ME.fator, 6)} · Desconto ${esc(ME.rotulo)}</span></div>
+    </div>
+    <div class="quebra"><h3>Dados para faturamento e entrega (${c.pf ? 'pessoa física' : 'pessoa jurídica'})</h3>
+      <table class="f-dados"><tbody>${dados.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}
+      ${obs ? `<tr><td>Observações</td><td>${esc(obs).replace(/\n/g, '<br>')}</td></tr>` : ''}</tbody></table></div>
+    ${avisos.length ? `<div class="f-avisos">${avisos.map(a => '⚠ ' + esc(a)).join('<br>')}</div>` : ''}
+    <div class="f-rodape">Envie esta folha para a THP${ME.emailPedidos ? ` (<b>${esc(ME.emailPedidos)}</b>)` : ''} com o assunto <b>PEDIDO- ${esc(nomeCli(c).toUpperCase())}</b>. Valores sujeitos à conferência da THP e à disponibilidade de estoque WEG.</div>
+    <div class="f-clausula"><b>CLÁUSULA TRIBUTÁRIA · PROPOSTAS COMERCIAIS</b><br>Sem prejuízo das demais disposições desta Proposta, os preços serão alterados caso ocorra modificação no regime tributário aplicável, incluindo, mas não se limitando, a criação, extinção ou alteração de tributos (impostos, taxas ou contribuições), empréstimos compulsórios, contribuições sociais, encargos e/ou outras obrigações legais que impactem direta ou indiretamente na formação do preço. Essa previsão abrange, em especial, as alterações decorrentes da Reforma Tributária (EC 132/2023 e LC 214/2025, entre outras) e de sua regulamentação, em todas as suas fases. A Proposta limita-se a refletir o recolhimento dos tributos incidentes sobre as operações regulares da WEG, não garantindo ou gerando expectativa de obtenção de quaisquer benefícios fiscais e/ou créditos tributários de qualquer natureza.</div>`;
+  const tituloAntes = document.title;
+  document.title = `Pedido ${nomeCli(c)} - ${fmt(kit.kwp, 2)} kWp - ${nPed}`.replace(/[\\/:*?"<>|]/g, '-');
+  setTimeout(() => { window.print(); document.title = tituloAntes; }, 50);
+}
+
+function abrirEmail() {
+  calcular();
+  const c = validar();
+  if (!c) return;
+  const { kit, preco, cfg } = ULTIMO;
+  const corpo = [
+    'Olá, equipe THP!', '', 'Segue em anexo a folha do pedido gerada no Portal do Integrador.', '',
+    `Cliente: ${nomeCli(c)} (${c.pf ? 'CPF ' + fDoc(c.cpf, true) : 'CNPJ ' + fDoc(c.cnpj)})`,
+    `Gerador: ${fmt(kit.kwp, 2)} kWp · ${cfg.qtdModulos} × ${cfg.modulo} · ${descricaoSistema()}`,
+    `Valor total: ${brl(preco.total)} (${ME.rotulo})`,
+    `Pagamento: ${$('pCond').selectedOptions[0].textContent}`,
+    `Frete: ${$('pFrete').value}`, '',
+    '(Anexar o PDF da folha do pedido antes de enviar.)', '', `Integrador: ${ME.integrador || ME.nome}`,
+  ].join('\n');
+  location.href = `mailto:${encodeURIComponent(ME.emailPedidos || '')}?subject=${encodeURIComponent('PEDIDO- ' + nomeCli(c).toUpperCase())}&body=${encodeURIComponent(corpo)}`;
+}
+
+// ── Rascunho no navegador (só neste computador) ──
+function salvarRascunho() {
+  if (!CAT) return;
+  try {
+    const campos = {};
+    document.querySelectorAll('#cCliente [data-c]').forEach(el => campos[el.dataset.c] = el.type === 'checkbox' ? el.checked : el.value);
+    localStorage.setItem(RASCUNHO, JSON.stringify({
+      campos, tipoCli: document.querySelector('input[name=tipoCli]:checked').value, st,
+      modulo: $('sModulo').value, qtd: $('sQtd').value, micro: $('sMicro').value, sb: $('sStringBox').checked, ga: $('sGarantia').checked,
+      est: ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas', 'eIso'].map(id => $(id).value),
+      frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value,
+    }));
+  } catch (e) { /* sem armazenamento: segue sem rascunho */ }
+}
+function restaurarRascunho() {
+  let r = null;
+  try { r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); } catch (e) { r = null; }
+  if (!r) return;
+  document.querySelector(`input[name=tipoCli][value=${r.tipoCli}]`).checked = true;
+  Object.entries(r.campos || {}).forEach(([k, v]) => { const el = campo(k); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
+  if (r.campos?.uf) cidadesUf(r.campos.uf, 'dlCidades');
+  if (r.campos?.ufInst) cidadesUf(r.campos.ufInst, 'dlCidadesInst');
+  document.querySelectorAll('.loc2').forEach(x => x.hidden = !$('cOutroLocal').checked);
+  Object.assign(st, r.st || {});
+  if (CAT.itens.some(i => i.nome === r.modulo)) $('sModulo').value = r.modulo;
+  $('sQtd').value = r.qtd || 20; if (r.micro) $('sMicro').value = r.micro;
+  $('sStringBox').checked = !!r.sb; $('sGarantia').checked = !!r.ga;
+  ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas', 'eIso'].forEach((id, k) => { if (r.est && r.est[k] != null) $(id).value = r.est[k]; });
+  condicoes();
+  if (CAT.frete.some(f => f.nome === r.frete)) $('pFrete').value = r.frete;
+  if (r.cond) $('pCond').value = r.cond;
+  $('pObs').value = r.obs || '';
+  listaExtras();
+}
+
+// ── Início (depois de carregar acompanhamento.js) ──
+window.addEventListener('load', iniciar);

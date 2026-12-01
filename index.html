@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portal do Integrador · THP Representações</title>
+<meta name="theme-color" content="#00579d">
+<link rel="stylesheet" href="/css/portal.css">
+</head>
+<body>
+
+<!-- ── Login ── -->
+<div id="login" class="login" hidden>
+  <form id="fLogin" class="login-box" autocomplete="on">
+    <div class="logo">THP</div>
+    <h1>Portal do Integrador</h1>
+    <p class="sub">Pedidos de geradores fotovoltaicos WEG</p>
+    <label>E-mail<input class="inp" type="email" id="lEmail" autocomplete="username" required></label>
+    <label>Senha<input class="inp" type="password" id="lSenha" autocomplete="current-password" required></label>
+    <button class="btn" id="bEntrar" type="submit">Entrar</button>
+    <p class="msg" id="lMsg"></p>
+    <p class="ajuda">Use o mesmo acesso do app do parceiro THP. Sem senha? Fale com a THP.</p>
+  </form>
+</div>
+
+<!-- ── App ── -->
+<div id="app" hidden>
+  <header class="topo">
+    <div class="marca"><span class="logo pq">THP</span><div><b>Portal do Integrador</b><small id="uNome"></small></div></div>
+    <nav class="abas">
+      <button class="aba on" data-aba="pedido" type="button">Novo pedido</button>
+      <button class="aba" data-aba="acomp" id="abaAcomp" type="button" hidden>Acompanhamento</button>
+    </nav>
+    <div class="topo-dir">
+      <label class="simula" id="simulaBox" hidden>🧪 Simular desconto de<select id="simula"></select></label>
+      <button class="lnk" id="bSair" type="button">Sair</button>
+    </div>
+  </header>
+
+  <!-- ── Aba: Novo pedido (configurador) ── -->
+  <main id="vPedido" class="cfg">
+    <div class="cfg-form">
+
+      <section class="card" id="cCliente">
+        <h2><span class="n">1</span> Cliente (faturamento)</h2>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="tipoCli" value="PJ" checked> Pessoa jurídica</label>
+          <label><input type="radio" name="tipoCli" value="PF"> Pessoa física</label>
+        </div>
+        <div class="grid">
+          <label class="c2 pj">Razão social *<input class="inp" data-c="razao"></label>
+          <label class="pj">CNPJ *<input class="inp" data-c="cnpj" inputmode="numeric" placeholder="00.000.000/0000-00"></label>
+          <label class="pj">Inscrição estadual<input class="inp" data-c="ie" placeholder="ou ISENTO"></label>
+          <label class="pj">Contribuinte de ICMS *<select class="inp" data-c="contribuinte"><option value="">—</option><option>Sim</option><option>Não</option></select></label>
+          <label class="c2 pf" hidden>Nome completo *<input class="inp" data-c="nome"></label>
+          <label class="pf" hidden>CPF *<input class="inp" data-c="cpf" inputmode="numeric" placeholder="000.000.000-00"></label>
+          <label class="pf" hidden>Data de nascimento *<input class="inp" data-c="nascimento" type="date"></label>
+          <label class="c2">Endereço (rua, número, bairro) *<input class="inp" data-c="endereco" placeholder="Rua Exemplo, 123, Centro"></label>
+          <label>CEP *<input class="inp" data-c="cep" inputmode="numeric" placeholder="00000-000"></label>
+          <label>UF *<select class="inp" data-c="uf" id="cUf"></select></label>
+          <label class="c2">Cidade *<input class="inp" data-c="cidade" id="cCidade" list="dlCidades" autocomplete="off"></label>
+          <label class="c2">Localização (link do Google Maps)<input class="inp" data-c="maps" placeholder="https://maps.google.com/..."></label>
+          <label>E-mail de contato *<input class="inp" data-c="email" type="email"></label>
+          <label>E-mail para XML da NF *<input class="inp" data-c="emailXml" type="email"></label>
+          <label>Telefone p/ agendar entrega *<input class="inp" data-c="telefone" inputmode="tel" placeholder="(86) 99999-9999"></label>
+          <label>Entrega<select class="inp" data-c="entrega"><option value="cliente">No endereço do cliente</option><option value="integrador">No endereço do integrador</option></select></label>
+          <label class="c2 chk"><input type="checkbox" data-c="rural"> Entrega em zona rural (estrada de chão)</label>
+          <label class="c2 chk"><input type="checkbox" data-c="outroLocal" id="cOutroLocal"> Instalação em outra cidade</label>
+          <label class="loc2" hidden>UF da instalação<select class="inp" data-c="ufInst" id="cUfInst"></select></label>
+          <label class="loc2 c2" hidden>Cidade da instalação<input class="inp" data-c="cidadeInst" id="cCidadeInst" list="dlCidadesInst" autocomplete="off"></label>
+        </div>
+        <datalist id="dlCidades"></datalist><datalist id="dlCidadesInst"></datalist>
+      </section>
+
+      <section class="card" id="cSistema">
+        <h2><span class="n">2</span> Gerador</h2>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="sistema" value="string" checked> Inversor string</label>
+          <label><input type="radio" name="sistema" value="hibrido"> Híbrido com bateria</label>
+          <label><input type="radio" name="sistema" value="micro"> Microinversor</label>
+        </div>
+        <div class="grid">
+          <label class="c2">Módulo fotovoltaico<select class="inp" id="sModulo"></select></label>
+          <label>Quantidade de módulos<input class="inp" id="sQtd" type="number" min="1" step="1" value="20"></label>
+          <label>ou potência desejada (kWp)<input class="inp" id="sKwp" type="number" min="0" step="0.01" placeholder="ex.: 12,4"></label>
+        </div>
+        <div id="boxMicro" hidden>
+          <div class="grid"><label class="c2">Microinversor<select class="inp" id="sMicro"></select></label></div>
+        </div>
+        <div id="boxInv">
+          <div class="sub-h">Inversores <button class="lnk" id="bAddInv" type="button">+ adicionar inversor</button></div>
+          <div id="listaInv"></div>
+          <div class="opc">
+            <label class="chk"><input type="checkbox" id="sStringBox"> Incluir string box CC</label>
+            <label class="chk"><input type="checkbox" id="sGarantia"> Garantia estendida (quando disponível)</label>
+          </div>
+        </div>
+        <div id="boxBat" hidden>
+          <div class="sub-h">Baterias e acessórios do híbrido <button class="lnk" id="bAddBat" type="button">+ adicionar</button></div>
+          <div id="listaBat"></div>
+        </div>
+      </section>
+
+      <section class="card" id="cEstrutura">
+        <h2><span class="n">3</span> Estrutura</h2>
+        <div class="grid">
+          <label class="c2">Tipo de instalação<select class="inp" id="eTipo"></select></label>
+          <label class="eFibro" hidden>Fixação no telhado<select class="inp" id="eFixacao"><option>Madeira</option><option>Metálica</option></select></label>
+          <label class="eFibro" hidden>Região do telhado<select class="inp" id="eRegiao"><option value="HI">Região H ou I</option><option value="FGJ">Região H, I, F, G ou J</option></select></label>
+          <label class="eMetal" hidden>Perfil<select class="inp" id="ePerfil"><option>Minitrilho</option><option>Perfil longo</option></select></label>
+          <label class="eCarport" hidden>Fileiras de carport<input class="inp" id="eFileiras" type="number" min="1" step="1" value="1"></label>
+          <label class="eCarport" hidden>Vagas por fileira (0 = automático)<input class="inp" id="eVagas" type="number" min="0" step="2" value="0"></label>
+          <label class="eIso">Isopleta (vento)<select class="inp" id="eIso"><option value="">pela cidade</option><option>30</option><option>35</option><option>40</option><option>45</option><option>50</option></select></label>
+        </div>
+        <p class="nota" id="eNota"></p>
+      </section>
+
+      <section class="card" id="cExtras">
+        <h2><span class="n">4</span> Itens adicionais</h2>
+        <div class="extra-add">
+          <input class="inp" id="xBusca" list="dlItens" placeholder="Buscar por nome ou código SAP (monitoramento, medidor, proteção, perfil…)" autocomplete="off">
+          <input class="inp" id="xQtd" type="number" min="1" step="1" value="1" aria-label="Quantidade">
+          <button class="btn sec" id="bAddExtra" type="button">Adicionar</button>
+        </div>
+        <datalist id="dlItens"></datalist>
+        <div id="listaExtras"></div>
+      </section>
+
+      <section class="card" id="cPagto">
+        <h2><span class="n">5</span> Frete e pagamento</h2>
+        <div class="grid">
+          <label class="c2">Modalidade de frete<select class="inp" id="pFrete"></select></label>
+          <label class="c2">Condição de pagamento<select class="inp" id="pCond"></select></label>
+          <label class="c2">Observações para a THP<textarea class="inp" id="pObs" rows="3" placeholder="Prazo, contato da obra, troca de integrador, etc."></textarea></label>
+        </div>
+        <p class="nota" id="pNota"></p>
+      </section>
+
+      <section class="card" id="cComp">
+        <h2><span class="n">6</span> Composição do kit <button class="lnk" id="bRestaurar" type="button" hidden>↺ restaurar quantidades sugeridas</button></h2>
+        <div class="tabela-wrap"><table class="comp">
+          <thead><tr><th class="q">Qtd.</th><th>Descrição</th><th>SAP</th><th class="v">Unitário</th><th class="v">Total</th><th></th></tr></thead>
+          <tbody id="tComp"></tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <aside class="cfg-resumo">
+      <div class="card resumo">
+        <div class="lista-vig" id="rLista"></div>
+        <div class="kpis">
+          <div><small>Potência CC</small><b id="rKwp">–</b></div>
+          <div><small>Módulos</small><b id="rMod">–</b></div>
+          <div><small id="rSobreL">Sobredim.</small><b id="rSobre">–</b></div>
+          <div><small>Área</small><b id="rArea">–</b></div>
+        </div>
+        <div class="inv">
+          <div><span>Módulos</span><b id="rVMod">–</b></div>
+          <div><span>Demais equipamentos</span><b id="rVDem">–</b></div>
+          <div class="tot"><span>Investimento total</span><b id="rTotal">–</b></div>
+          <small id="rFator"></small>
+        </div>
+        <div id="rAvisos" class="avisos"></div>
+        <button class="btn largo" id="bFolha" type="button">📄 Gerar folha do pedido (PDF)</button>
+        <button class="btn sec largo" id="bEmail" type="button">✉️ Abrir e-mail para a THP</button>
+        <button class="lnk" id="bNovo" type="button">Limpar e começar novo pedido</button>
+        <p class="nota pq">Gere o PDF, anexe no e-mail e envie para a THP. A THP confere, cadastra o cliente e implanta o pedido na WEG.</p>
+        <div id="rErros" class="erros"></div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ── Aba: Acompanhamento ── -->
+  <main id="vAcomp" class="acomp" hidden>
+    <div class="acomp-barra"><input class="inp" id="busca" placeholder="Buscar cliente, pedido [#tag], OV ou NF" autocomplete="off"><span id="resumo"></span></div>
+    <div class="chips" id="chips"></div>
+    <div id="lista" hidden></div>
+    <div id="pedidos"></div>
+  </main>
+</div>
+
+<!-- ── Folha do pedido (só na impressão / PDF) ── -->
+<div id="folha" class="folha"></div>
+
+<script src="/js/kit.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/acompanhamento.js"></script>
+</body>
+</html>
