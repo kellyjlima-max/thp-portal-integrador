@@ -410,7 +410,7 @@ function gerarFolha() {
   const avisos = kit.avisos.filter(a => !/^A montagem|^A quantidade de cabo/.test(a));
   $('folha').innerHTML = `
     <div class="f-top">
-      <div><h1>PEDIDO DE COMPRA</h1><div class="f-sub">Gerador Fotovoltaico · ${esc(descricaoSistema())}</div></div>
+      <div class="f-esq"><img class="f-logo" src="/img/logo_thp.jpg" alt="THP"><div><h1>PEDIDO DE COMPRA</h1><div class="f-sub">Gerador Fotovoltaico · ${esc(descricaoSistema())}</div></div></div>
       <div class="f-dir"><b>Nº ${esc(nPed)}</b>${esc(hoje)}<br>THP Representações · WEG</div>
     </div>
     <div class="f-blocos">

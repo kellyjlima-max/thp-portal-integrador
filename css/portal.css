@@ -15,8 +15,8 @@ a { color:var(--azul); }
 .btn.sec { background:var(--azul2); color:var(--azul); }
 .btn.largo { width:100%; margin-top:8px; }
 .lnk { border:0; background:none; color:var(--azul); cursor:pointer; font-weight:600; font-size:13px; }
-.logo { width:52px; height:52px; border-radius:14px; background:var(--azul); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:18px; }
-.logo.pq { width:38px; height:38px; border-radius:10px; font-size:14px; background:#fff; color:var(--azul); }
+.logo { width:64px; height:64px; border-radius:16px; display:block; object-fit:cover; }
+.logo.pq { width:40px; height:40px; border-radius:10px; box-shadow:0 0 0 1px rgba(255,255,255,.35); }
 
 /* Login */
 .login { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; }
@@ -198,3 +198,5 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .login-box .ou::before, .login-box .ou::after { content:""; flex:1; height:1px; background:var(--borda); }
 .btn.ms { background:#fff; color:#1b2430; border:1px solid var(--borda); text-decoration:none; }
 .btn.ms:hover { background:#f6f8fa; }
+.folha .f-top .f-esq { display:flex; align-items:center; gap:10px; }
+.folha .f-top .f-logo { width:46px; height:46px; border-radius:8px; }
