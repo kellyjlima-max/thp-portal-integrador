@@ -47,10 +47,15 @@ $('fLogin').onsubmit = async e => {
   } catch (err) { if (err.message !== 'login') $('lMsg').textContent = err.message; else $('lMsg').textContent = 'E-mail ou senha inválidos.'; }
   finally { $('bEntrar').disabled = false; }
 };
-$('bSair').onclick = async () => { await fetch('/api/sair', { method: 'POST' }); location.reload(); };
+$('bSair').onclick = async () => {
+  await fetch('/api/sair', { method: 'POST' });
+  if (ME && ME.ms) location.href = '/.auth/logout?post_logout_redirect_uri=/';  // sai também da conta Microsoft
+  else location.reload();
+};
 
 async function iniciar() {
-  try { ME = await api('/api/me'); } catch (e) { if (e.message !== 'login') alert(e.message); return; }
+  try { ME = await api('/api/me'); }
+  catch (e) { if (e.message !== 'login') { mostrarLogin(); $('lMsg').textContent = e.message; } return; }
   $('login').hidden = true; $('app').hidden = false;
   $('uNome').textContent = ME.nome + (ME.integrador && ME.integrador !== ME.nome ? ` · ${ME.integrador}` : '');
   if (ME.thp && ME.simulacoes.length) {

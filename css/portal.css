@@ -193,3 +193,8 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .folha .f-rodape { margin-top:8px; padding:5px 8px; font-size:8pt; }
 .folha .f-clausula { margin-top:8px; font-size:6.5pt; line-height:1.3; padding-top:4px; }
 .folha, .folha * { break-inside:avoid; }
+
+.login-box .ou { display:flex; align-items:center; gap:10px; color:var(--txt3); font-size:11px; text-transform:uppercase; letter-spacing:.5px; }
+.login-box .ou::before, .login-box .ou::after { content:""; flex:1; height:1px; background:var(--borda); }
+.btn.ms { background:#fff; color:#1b2430; border:1px solid var(--borda); text-decoration:none; }
+.btn.ms:hover { background:#f6f8fa; }

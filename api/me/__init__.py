@@ -25,10 +25,10 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
         simulacoes = [{"chave": str(i), "nome": x["nome"]} for i, x in enumerate(cfg.get("integradores", []))]
         if como not in (None, "") and como.isdigit() and int(como) < len(cfg["integradores"]):
             d = cfg["integradores"][int(como)]
-            return resposta({"id": p["id"], "nome": p["nome"], "email": p["email"], "thp": True, "simulacoes": simulacoes,
+            return resposta({"id": p["id"], "nome": p["nome"], "email": p["email"], "thp": True, "ms": bool(p.get("ms")), "simulacoes": simulacoes,
                              "simulando": d["nome"], "fatorA": fator_a, **_fator(fator_a, d),
                              "emailPedidos": cfg.get("emailPedidos")})
     d = desconto_de(alvo, cfg)
-    return resposta({"id": p["id"], "nome": p["nome"], "email": p["email"], "thp": thp, "simulacoes": simulacoes,
+    return resposta({"id": p["id"], "nome": p["nome"], "email": p["email"], "thp": thp, "ms": bool(p.get("ms")), "simulacoes": simulacoes,
                      "simulando": None, "integrador": d["nome"] if d else None, "fatorA": fator_a, **_fator(fator_a, d),
                      "emailPedidos": cfg.get("emailPedidos")})

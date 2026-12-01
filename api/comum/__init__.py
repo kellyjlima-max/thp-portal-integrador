@@ -10,6 +10,10 @@ Configurações (Static Web App › Variáveis de ambiente):
   CRM_THP_URL              padrão https://crm-thp.onrender.com/crm
   PARCEIRO_PEDIDOS         "1" libera a aba Acompanhamento para todos; senão só os logins de teste
   PARCEIRO_PEDIDOS_TESTE   ids de integrador da THP (padrão 1295), separados por vírgula
+  THP_DOMINIOS             domínios da equipe THP que entram com a conta Microsoft (padrão thprep.com.br)
+
+Equipe THP: "Entrar com Microsoft" usa o login embutido do Static Web App (/.auth/login/aad). O Azure manda
+a conta no cabeçalho x-ms-client-principal; só contas dos domínios THP_DOMINIOS entram, sempre como THP.
 """
 import base64
 import hashlib
@@ -80,7 +84,27 @@ def _cookies(req: func.HttpRequest) -> dict:
     return out
 
 
+def _conta_microsoft(req: func.HttpRequest) -> Optional[dict]:
+    """Conta Microsoft (login embutido do Static Web App). None = não entrou com Microsoft."""
+    h = req.headers.get("x-ms-client-principal")
+    if not h:
+        return None
+    try:
+        d = json.loads(base64.b64decode(h + "=" * (-len(h) % 4)))
+    except Exception:
+        return None
+    email = str(d.get("userDetails") or "").strip().lower()
+    if not email:
+        return None
+    dominios = {x.strip().lower() for x in os.environ.get("THP_DOMINIOS", "thprep.com.br").split(",") if x.strip()}
+    if email.split("@")[-1] not in dominios:
+        raise Erro(403, f"A conta Microsoft {email} não tem acesso ao portal. Integradores entram com e-mail e senha.")
+    nome = email.split("@")[0].replace(".", " ").title()
+    return {"id": int(sorted(ids_thp())[0]) if ids_thp() else 0, "nome": nome, "email": email, "ms": True}
+
+
 def logado(req: func.HttpRequest) -> dict:
+    """Sessão do integrador (cookie do login com senha) ou conta Microsoft da equipe THP."""
     v = _cookies(req).get(COOKIE) or ""
     if "." in v:
         corpo, sig = v.rsplit(".", 1)
@@ -91,6 +115,9 @@ def logado(req: func.HttpRequest) -> dict:
                     return d
             except Exception:
                 pass
+    ms = _conta_microsoft(req)
+    if ms:
+        return ms
     raise Erro(401, "Faça login.")
 
 
@@ -122,7 +149,7 @@ def ids_thp() -> set:
 
 
 def eh_thp(p: dict) -> bool:
-    return str(p.get("id")) in ids_thp()
+    return bool(p.get("ms")) or str(p.get("id")) in ids_thp()
 
 
 def ler_json(nome: str) -> dict:
