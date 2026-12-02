@@ -170,4 +170,4 @@ def desconto_de(p: dict, cfg: Optional[dict] = None) -> Optional[dict]:
                 return x
             if chave == "dominios" and dominio and dominio in [d.lower() for d in x.get("dominios", [])]:
                 return x
-    return None
+    return cfg.get("padrao")  # integrador não reconhecido: desconto padrão (multimarcas ocasionais)

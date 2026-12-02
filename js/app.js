@@ -266,13 +266,14 @@ function listaExtras() {
 
 // ── Desconto: A (fixo) + desconto do integrador (editável) + negociação especial (% e justificativa) ──
 const ICMS_ISENTO = 0.93;
+const AJUSTE_THP = 1.000039;   // ajuste da planilha 'Descontos Clientes Solar PI-MA' (fator × 1,000039)
 function descontoAtual() {
   const pct = Math.max(0, parseFloat(String($('dDesc').value).replace(',', '.')) || 0);
   const esp = $('dEsp').checked;
   const extra = esp ? Math.max(0, parseFloat(String($('dEspPct').value).replace(',', '.')) || 0) : 0;
   const just = esp ? $('dEspJust').value.trim() : '';
   // Todo kit configurado sai como gerador fotovoltaico, com isenção de ICMS: tira os 7% embutidos na lista (× 0,93)
-  const fator = ME.fatorA * (1 - pct / 100) * (1 - extra / 100) * ICMS_ISENTO;
+  const fator = ME.fatorA * ICMS_ISENTO * (1 - pct / 100) * (1 - extra / 100) * AJUSTE_THP;
   const rotulo = `A+${fmt(pct, pct % 1 ? 1 : 0)}%` + (extra ? ` + ${fmt(extra, extra % 1 ? 1 : 0)}% (negociação especial)` : '');
   const cadastro = ME.desconto;
   return { pct, extra, just, esp, fator, rotulo, cadastro, difere: cadastro != null && pct !== +cadastro };
@@ -289,6 +290,7 @@ function descontoUi() {
   document.querySelectorAll('.dEsp').forEach(x => x.hidden = !$('dEsp').checked);
   const d = descontoAtual();
   $('dNota').textContent = (ME.desconto != null ? `Desconto do seu cadastro: A+${fmt(ME.desconto, ME.desconto % 1 ? 1 : 0)}%. ` : 'Desconto do seu cadastro ainda não informado. ')
+    + (ME.thp && ME.obs ? `[THP: ${ME.obs}] ` : '')
     + (d.difere ? 'O desconto informado é diferente do cadastro e será conferido pela THP.' : '')
     + (d.esp ? ' Negociação especial sujeita à aprovação da THP.' : '');
 }

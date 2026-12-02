@@ -26,9 +26,10 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
         if como not in (None, "") and como.isdigit() and int(como) < len(cfg["integradores"]):
             d = cfg["integradores"][int(como)]
             return resposta({"id": p["id"], "nome": p["nome"], "email": p["email"], "thp": True, "ms": bool(p.get("ms")), "simulacoes": simulacoes,
-                             "simulando": d["nome"], "fatorA": fator_a, **_fator(fator_a, d),
+                             "simulando": d["nome"], "fatorA": fator_a, **_fator(fator_a, d), "obs": d.get("obs") or "",
                              "emailPedidos": cfg.get("emailPedidos")})
     d = desconto_de(alvo, cfg)
     return resposta({"id": p["id"], "nome": p["nome"], "email": p["email"], "thp": thp, "ms": bool(p.get("ms")), "simulacoes": simulacoes,
-                     "simulando": None, "integrador": d["nome"] if d else None, "fatorA": fator_a, **_fator(fator_a, d),
+                     "simulando": None, "integrador": d["nome"] if (d and d is not cfg.get("padrao")) else None, "fatorA": fator_a, **_fator(fator_a, d),
+                     "obs": (d.get("obs") or "") if (d and thp) else "",
                      "emailPedidos": cfg.get("emailPedidos")})
