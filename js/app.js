@@ -16,8 +16,14 @@ const brl = v => 'R$ ' + fmt(v, 2);
 const fQtd = v => fmt(v, Number.isInteger(+v) ? 0 : 2);
 let ABA = 'pedido';
 
+// Sessão do login com senha: guardada no navegador e enviada no cabeçalho X-THP-Sessao (além do cookie)
+const SESSAO = 'thp_portal_sessao';
+const lerSessao = () => { try { return localStorage.getItem(SESSAO) || ''; } catch (e) { return ''; } };
+const gravarSessao = v => { try { v ? localStorage.setItem(SESSAO, v) : localStorage.removeItem(SESSAO); } catch (e) { /* sem armazenamento */ } };
 async function api(url, opts = {}) {
-  const r = await fetch(url, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
+  const headers = { 'Content-Type': 'application/json' };
+  const sess = lerSessao(); if (sess) headers['X-THP-Sessao'] = sess;
+  const r = await fetch(url, { credentials: 'same-origin', ...opts, headers });
   if (r.status === 401) { mostrarLogin(); throw new Error('login'); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.detail || ('Erro ' + r.status));
@@ -41,13 +47,19 @@ $('fLogin').onsubmit = async e => {
   e.preventDefault();
   $('bEntrar').disabled = true; $('lMsg').textContent = '';
   try {
-    await api('/api/login', { method: 'POST', body: JSON.stringify({ email: $('lEmail').value.trim(), senha: $('lSenha').value }) });
+    const d = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify({ email: $('lEmail').value.trim(), senha: $('lSenha').value }) });
+    const j = await d.json().catch(() => ({}));
+    if (!d.ok) throw new Error(j.detail || 'E-mail ou senha inválidos.');
+    gravarSessao(j.sessao || '');
     $('lSenha').value = '';
     await iniciar();
-  } catch (err) { if (err.message !== 'login') $('lMsg').textContent = err.message; else $('lMsg').textContent = 'E-mail ou senha inválidos.'; }
+    if ($('app').hidden) $('lMsg').textContent = 'Senha aceita, mas a sessão não abriu. Avise a THP.';
+  } catch (err) { $('lMsg').textContent = err.message === 'login' ? 'Não foi possível abrir a sessão. Tente de novo.' : err.message; }
   finally { $('bEntrar').disabled = false; }
 };
 $('bSair').onclick = async () => {
+  gravarSessao('');
   await fetch('/api/sair', { method: 'POST' });
   if (ME && ME.ms) location.href = '/.auth/logout?post_logout_redirect_uri=/';  // sai também da conta Microsoft
   else location.reload();

@@ -26,4 +26,5 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
         lst.append(agora)
         _tentativas[chave] = lst
     d = crm({"acao": "login", "email": email, "senha": senha})
-    return resposta({"ok": True, "nome": d["nome"]}, cookie=nova_sessao(d))
+    token = nova_sessao(d)
+    return resposta({"ok": True, "nome": d["nome"], "sessao": token}, cookie=token)

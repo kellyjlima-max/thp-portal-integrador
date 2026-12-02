@@ -104,8 +104,9 @@ def _conta_microsoft(req: func.HttpRequest) -> Optional[dict]:
 
 
 def logado(req: func.HttpRequest) -> dict:
-    """Sessão do integrador (cookie do login com senha) ou conta Microsoft da equipe THP."""
-    v = _cookies(req).get(COOKIE) or ""
+    """Sessão do integrador (login com senha: cabeçalho X-THP-Sessao ou cookie) ou conta Microsoft da equipe THP.
+    O cabeçalho existe porque o Static Web App nem sempre repassa o cookie da API ao navegador."""
+    v = (req.headers.get("x-thp-sessao") or "").strip() or _cookies(req).get(COOKIE) or ""
     if "." in v:
         corpo, sig = v.rsplit(".", 1)
         if hmac.compare_digest(sig, hmac.new(_segredo(), corpo.encode(), hashlib.sha256).hexdigest()):
