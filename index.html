@@ -115,6 +115,17 @@
           <label class="eMetal" hidden>Perfil<select class="inp" id="ePerfil"><option>Minitrilho</option><option>Perfil longo</option></select></label>
           <label class="eCarport" hidden>Fileiras de carport<input class="inp" id="eFileiras" type="number" min="1" step="1" value="1"></label>
           <label class="eCarport" hidden>Vagas por fileira (0 = automático)<input class="inp" id="eVagas" type="number" min="0" step="2" value="0"></label>
+          <div class="sub-h eSolo linha-cheia" hidden>Layout da estrutura de solo</div>
+          <label class="eSolo nova-linha" hidden>Número de mesas *<input class="inp" id="soMesas" type="number" min="1" step="1" placeholder="ex.: 2"></label>
+          <label class="eSolo" hidden>Módulos por mesa *<input class="inp" id="soModMesa" type="number" min="1" step="1" placeholder="ex.: 20"></label>
+          <label class="eSolo" hidden>Linhas de módulos por mesa<select class="inp" id="soLinhas"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+          <label class="eSolo" hidden>Disposição dos módulos<select class="inp" id="soOrient"><option>Retrato</option><option>Paisagem</option></select></label>
+          <label class="eSolo nova-linha" hidden>Terreno<select class="inp" id="soTerreno"><option>Plano</option><option>Inclinado</option></select></label>
+          <label class="eSolo" hidden>Tipo de solo<select class="inp" id="soSolo"><option>Não sei</option><option>Terra / argila</option><option>Areia</option><option>Cascalho / pedregoso</option><option>Rocha</option></select></label>
+          <label class="eSolo" hidden>Ensaio SPT<select class="inp" id="soSpt"><option>Não feito</option><option>Já feito (enviar laudo)</option><option>Será feito</option></select></label>
+          <label class="eSolo" hidden>Distância até o inversor (m)<input class="inp" id="soDist" type="number" min="0" step="1" placeholder="ex.: 30"></label>
+          <label class="eSolo c2" hidden>Observações do layout<input class="inp" id="soObs" placeholder="ex.: mesas lado a lado, orientação norte, área cercada"></label>
+          <p class="nota eSolo linha-cheia" id="soConf" hidden></p>
         </div>
         <p class="nota" id="eNota"></p>
         <details class="legenda eFibro" hidden><summary>Ver legenda das regiões do telhado (WEG)</summary>
