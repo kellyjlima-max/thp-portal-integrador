@@ -111,7 +111,7 @@ function montarFormulario() {
   $('pFrete').innerHTML = CAT.frete.map(f => {
     const pct = f.fator !== 1 ? ` (+${fmt((f.fator - 1) * 100, 1)}%)` : '';
     return ehNordesteCif(f.nome)
-      ? opt(f.nome, `${f.nome} - de Itajaí${pct}`) + opt(FRETE_CD_PE_NOME, `${f.nome} - CD Pernambuco (+${fmt((FRETE_CD_PE - 1) * 100, 1)}%)`)
+      ? opt(f.nome, `${f.nome} - CD Itajaí${pct}`) + opt(FRETE_CD_PE_NOME, `${f.nome} - CD Pernambuco (+${fmt((FRETE_CD_PE - 1) * 100, 1)}%)`)
       : opt(f.nome, f.nome + pct);
   }).join('');
   { const ne = CAT.frete.find(f => ehNordesteCif(f.nome)); if (ne) $('pFrete').value = ne.nome; }   // padrão: Nordeste (região da THP)
@@ -300,25 +300,36 @@ const FRETE_CD_PE = 1.065;
 const ehNordesteCif = nome => /^CIF.*Nordeste/i.test(nome || '');
 const temCdNordeste = linhas => linhas.some(l => /\[CD Nordeste\]/i.test(l.nome) && (l.qtd > 0));
 const FRETE_CD_PE_NOME = 'CD_PE';
+// Regra de CD: item [CD Nordeste] sai do CD Pernambuco (CIF, frete 6,5%); os demais módulos saem do CD Itajaí
+// (FOB Itajaí ou CIF pela lista; Nordeste 8,5%). Os acessórios do kit acompanham o CD dos módulos.
+// Não pode misturar no mesmo pedido módulos/estruturas de CDs diferentes.
+const ehDoCd = l => /\[CD Nordeste\]/i.test(l.nome);
+const ehDeItajai = l => !ehDoCd(l) && (l.grupo === 'modulo' || /^Módulo/i.test(l.tipo || '') || l.tipo === 'Estrutura para solo fixo');
+function cdsDoKit(linhas) {
+  const ativas = linhas.filter(l => l.qtd > 0);
+  const pe = ativas.filter(ehDoCd), itj = ativas.filter(ehDeItajai);
+  return { pe: pe.length > 0, itj: itj.length > 0, misturado: pe.length > 0 && itj.length > 0,
+           nomesPe: pe.map(l => l.nome), nomesItj: itj.map(l => l.nome) };
+}
 function freteDe(linhas) {
   const ne = CAT.frete.find(f => ehNordesteCif(f.nome));
-  // Mantém a opção do Nordeste coerente com o kit: com item [CD Nordeste] o faturamento é pelo CD Pernambuco
-  if (ne) {
-    const cd = temCdNordeste(linhas);
-    if (cd && $('pFrete').value === ne.nome) $('pFrete').value = FRETE_CD_PE_NOME;
-    else if (!cd && $('pFrete').value === FRETE_CD_PE_NOME) $('pFrete').value = ne.nome;
-  }
-  freteNota(linhas);
-  if ($('pFrete').value === FRETE_CD_PE_NOME)
-    return { nome: `${ne ? ne.nome : 'CIF - Região Nordeste'} · faturamento pelo CD Pernambuco (frete 6,5%)`, fator: FRETE_CD_PE, cdPe: true };
-  const sel = CAT.frete.find(f => f.nome === $('pFrete').value) || { nome: $('pFrete').value, fator: 1 };
-  return { nome: sel.nome + (ehNordesteCif(sel.nome) ? ' · saída de Itajaí (frete 8,5%)' : ''), fator: sel.fator, cdPe: false };
+  const cd = cdsDoKit(linhas);
+  const sel = $('pFrete');
+  // Trava as opções: kit do CD Pernambuco só tem CIF 6,5%; kit de Itajaí não tem a opção CD Pernambuco
+  [...sel.options].forEach(o => { o.disabled = cd.pe && !cd.misturado ? o.value !== FRETE_CD_PE_NOME : o.value === FRETE_CD_PE_NOME; });
+  if (cd.pe && !cd.misturado) sel.value = FRETE_CD_PE_NOME;
+  else if (sel.value === FRETE_CD_PE_NOME && ne) sel.value = ne.nome;
+  freteNota(cd);
+  if (sel.value === FRETE_CD_PE_NOME)
+    return { nome: `${ne ? ne.nome : 'CIF - Região Nordeste'} · saída do CD Pernambuco (frete 6,5%)`, fator: FRETE_CD_PE, cdPe: true, cd };
+  const f = CAT.frete.find(x => x.nome === sel.value) || { nome: sel.value, fator: 1 };
+  return { nome: f.nome + (/^FOB/.test(f.nome) ? '' : ' · saída do CD Itajaí' + (ehNordesteCif(f.nome) ? ' (frete 8,5%)' : '')), fator: f.fator, cdPe: false, cd };
 }
-function freteNota(linhas) {
-  const ne = $('pFrete').value === FRETE_CD_PE_NOME || ehNordesteCif($('pFrete').value);
-  $('fNota').textContent = !ne ? '' : temCdNordeste(linhas)
-    ? 'Kit com item [CD Nordeste]: faturamento pelo CD Pernambuco, frete 6,5%.'
-    : 'Nenhum item [CD Nordeste] no kit: saída de Itajaí, frete 8,5%. Para frete 6,5%, escolha módulos/itens [CD Nordeste].';
+function freteNota(cd) {
+  $('fNota').textContent = cd.misturado
+    ? '⚠ Itens de CDs diferentes no mesmo pedido (CD Pernambuco e CD Itajaí). Separe em pedidos diferentes.'
+    : cd.pe ? 'Kit com item [CD Nordeste]: sai do CD Pernambuco, frete CIF 6,5% (sem outra opção de frete).'
+    : 'Kit do CD Itajaí: frete pela lista WEG (Nordeste 8,5%). O frete 6,5% vale só para itens [CD Nordeste].';
 }
 const nomeFrete = n => n.replace(/^CIF - Sem descarga - /, 'CIF · ').replace(/^FOB - .*/, 'FOB (retira em Itajaí)');
 
@@ -431,7 +442,7 @@ function renderResumo() {
   const casos = [];
   CAT.frete.forEach(f => {
     const ne = ehNordesteCif(f.nome);
-    casos.push({ nome: nomeFrete(f.nome) + (ne ? ' · de Itajaí (8,5%)' : ''), fator: f.fator, on: f.nome === $('pFrete').value && !ULTIMO.fr.cdPe });
+    casos.push({ nome: nomeFrete(f.nome) + (ne ? ' · CD Itajaí (8,5%)' : ''), fator: f.fator, on: f.nome === $('pFrete').value && !ULTIMO.fr.cdPe });
     if (ne) casos.push({ nome: 'CIF · Região Nordeste · CD Pernambuco (6,5%)', fator: FRETE_CD_PE, on: ULTIMO.fr.cdPe });
   });
   $('rFcfTab').innerHTML = '<tr><th>Frete</th><th>Fator c/ frete</th><th>Desc. s/ lista</th></tr>' + casos.map(c => {
@@ -441,6 +452,7 @@ function renderResumo() {
   $('rFator').textContent = `Fator ${fmt(ULTIMO.desc.fator, 6)} · ${ULTIMO.desc.rotulo} · isenção ICMS ×0,93${ME.simulando ? ' (simulação: ' + ME.simulando + ')' : ''} · frete ×${fmt(ULTIMO.frete, 3)}${ULTIMO.fr.cdPe ? ' (CD Pernambuco)' : ''}`;
   const av = [...kit.avisos];
   if (kit.isopleta) av.push(`Isopleta da instalação: ${kit.isopleta} m/s.`);
+  if (ULTIMO.fr.cd.misturado) av.unshift('Itens de CDs diferentes (CD Pernambuco e CD Itajaí) no mesmo pedido: separe em pedidos diferentes.');
   $('rAvisos').innerHTML = av.map(a => `<div class="${/^Isopleta|^A quantidade|^A montagem/.test(a) ? 'inf' : ''}">${esc(a)}</div>`).join('');
 }
 
@@ -498,6 +510,7 @@ function validar() {
   }
   const bloq = ULTIMO.kit.avisos.filter(a => /não há kit|não há estrutura|não está na lista|Informe a cidade/i.test(a));
   bloq.forEach(a => erros.push(a));
+  if (ULTIMO.fr.cd.misturado) erros.push(`Não é possível misturar itens de CDs diferentes no mesmo pedido. CD Pernambuco: ${ULTIMO.fr.cd.nomesPe.join(', ')}. CD Itajaí: ${ULTIMO.fr.cd.nomesItj.join(', ')}. Faça um pedido para cada CD.`);
   $('rErros').innerHTML = erros.length ? `<b>Antes de gerar a folha, corrija:</b><ul>${erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : '';
   if (erros.length) { const p = document.querySelector('.inp.erro'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
   return erros.length ? null : c;
