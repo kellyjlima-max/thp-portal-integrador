@@ -122,10 +122,12 @@ function montarFormulario() {
 
   document.querySelectorAll('input[name=tipoCli]').forEach(r => r.onchange = () => { tipoCliente(); condicoes(); calcular(); });
   document.querySelectorAll('input[name=sistema]').forEach(r => r.onchange = () => { st.sistema = r.value; st.ajustes = {}; sistemaUi(); calcular(); });
-  $('cUf').onchange = () => { cidadesUf($('cUf').value, 'dlCidades'); freteAuto(); calcular(); };
-  $('cUfInst').onchange = () => { cidadesUf($('cUfInst').value, 'dlCidadesInst'); freteAuto(); calcular(); };
+  $('cUf').onchange = () => { cidadesUf($('cUf').value, 'cCidade'); freteAuto(); calcular(); };
+  $('cUfInst').onchange = () => { cidadesUf($('cUfInst').value, 'cCidadeInst'); freteAuto(); calcular(); };
+  $('cCep').addEventListener('input', () => { if (digitos($('cCep').value).length === 8) consultarCep(); else { CEP_INFO = null; $('cepMsg').textContent = ''; } });
+  $('cCep').addEventListener('blur', consultarCep);
   $('cOutroLocal').onchange = () => { document.querySelectorAll('.loc2').forEach(x => x.hidden = !$('cOutroLocal').checked); freteAuto(); calcular(); };
-  ['cCidade', 'cCidadeInst'].forEach(id => $(id).onchange = () => { $(id).value = semAcento($(id).value).toUpperCase().trim(); calcular(); });
+  ['cCidade', 'cCidadeInst'].forEach(id => $(id).onchange = () => calcular());
   $('sModulo').onchange = () => { st.ajustes = {}; kwpParaQtd(); calcular(); };
   $('sQtd').oninput = () => { $('sKwp').value = ''; calcular(); };
   $('sKwp').oninput = () => { kwpParaQtd(); calcular(); };
@@ -148,14 +150,50 @@ function montarFormulario() {
   document.querySelectorAll('#cCliente [data-c], #pObs').forEach(el => el.addEventListener('input', () => { el.classList.remove('erro'); salvarRascunho(); }));
 
   // Padrão: Teresina - PI (o rascunho do integrador, se houver, prevalece)
-  $('cUf').value = 'PI'; cidadesUf('PI', 'dlCidades'); $('cCidade').value = 'TERESINA';
+  $('cUf').value = 'PI'; cidadesUf('PI', 'cCidade'); $('cCidade').value = 'TERESINA'; cidadesUf('', 'cCidadeInst');
   sistemaUi();            // cria as opções de estrutura antes de restaurar o rascunho
   restaurarRascunho();
   tipoCliente(); sistemaUi(); estruturaUi(); condNota();
 }
 
-function cidadesUf(uf, dl) {
-  $(dl).innerHTML = CAT.cidades.filter(c => c[0] === uf).map(c => `<option value="${esc(c[1])}">`).join('');
+// Cidades da UF escolhida (lista da WEG, com isopleta). Mantém a cidade se ela existir na nova UF.
+function cidadesUf(uf, sel) {
+  const el = $(sel), atual = el.value;
+  const lista = CAT.cidades.filter(c => c[0] === uf).map(c => c[1]).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  el.innerHTML = '<option value="">' + (uf ? '— escolha a cidade —' : '— escolha a UF —') + '</option>' + lista.map(n => `<option value="${esc(n)}">${esc(titulo(n))}</option>`).join('');
+  el.value = lista.includes(atual) ? atual : '';
+}
+const normCidade = n => semAcento(n).toUpperCase().replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim();
+
+// ── CEP: consulta a base dos Correios (ViaCEP) e preenche UF, cidade e endereço ──
+let CEP_INFO = null;   // { cep, uf, cidade, ok } do último CEP consultado
+async function consultarCep() {
+  const d = digitos($('cCep').value);
+  $('cCep').classList.remove('erro');
+  if (d.length !== 8) { CEP_INFO = null; $('cepMsg').textContent = ''; return; }
+  $('cCep').value = d.replace(/^(\d{5})(\d{3})$/, '$1-$2');
+  if (CEP_INFO && CEP_INFO.cep === d) return;
+  $('cepMsg').textContent = 'Consultando CEP…'; $('cepMsg').className = 'cep-msg';
+  try {
+    const r = await fetch(`https://viacep.com.br/ws/${d}/json/`);
+    const j = await r.json();
+    if (j.erro) {
+      CEP_INFO = { cep: d, ok: false };
+      $('cCep').classList.add('erro'); $('cepMsg').textContent = 'CEP não encontrado nos Correios.'; $('cepMsg').className = 'cep-msg ruim';
+      return;
+    }
+    const cidade = normCidade(j.localidade);
+    CEP_INFO = { cep: d, ok: true, uf: j.uf, cidade };
+    $('cUf').value = j.uf; cidadesUf(j.uf, 'cCidade');
+    if ([...$('cCidade').options].some(o => o.value === cidade)) $('cCidade').value = cidade;
+    const end = campo('endereco');
+    if (!end.value.trim() && j.logradouro) { end.value = `${j.logradouro}, , ${j.bairro || ''}`.trim(); }
+    $('cepMsg').textContent = `✓ ${j.logradouro ? j.logradouro + ' · ' : ''}${j.bairro ? j.bairro + ' · ' : ''}${j.localidade} - ${j.uf}`; $('cepMsg').className = 'cep-msg bom';
+    freteAuto(); calcular(); salvarRascunho();
+  } catch (e) {
+    CEP_INFO = { cep: d, ok: null };   // sem resposta: não bloqueia, a THP confere
+    $('cepMsg').textContent = 'Não foi possível consultar o CEP agora. Confira UF e cidade.'; $('cepMsg').className = 'cep-msg ruim';
+  }
 }
 function tipoCliente() {
   const pf = document.querySelector('input[name=tipoCli]:checked').value === 'PF';
@@ -511,11 +549,15 @@ function validar() {
     if (!cnpjOk(c.cnpj)) falta('cnpj', 'CNPJ inválido.');
     if (!c.contribuinte) falta('contribuinte', 'Informe se o cliente é contribuinte de ICMS.');
   }
-  if (c.endereco.split(',').length < 3) falta('endereco', 'Endereço no formato "Rua, número, bairro".');
+  { const pt = c.endereco.split(',').map(x => x.trim());
+    if (pt.length < 3 || !pt[0] || !pt[1] || !pt[2]) falta('endereco', 'Endereço no formato "Rua, número, bairro" (sem número, use S/N).'); }
   if (!/^\d{5}-?\d{3}$/.test(c.cep)) falta('cep', 'CEP no formato 00000-000.');
+  else if (CEP_INFO && CEP_INFO.cep === digitos(c.cep) && CEP_INFO.ok === false) falta('cep', 'CEP não encontrado na base dos Correios.');
+  else if (!CEP_INFO || CEP_INFO.cep !== digitos(c.cep)) falta('cep', 'Aguarde a consulta do CEP nos Correios (saia do campo CEP).');
+  else if (CEP_INFO.ok && (CEP_INFO.uf !== c.uf || CEP_INFO.cidade !== c.cidade)) falta('cidade', `O CEP ${fCep(c.cep)} é de ${titulo(CEP_INFO.cidade)} - ${CEP_INFO.uf}; ajuste a UF/cidade ou o CEP.`);
   if (!c.uf) falta('uf', 'UF do cliente.');
   if (!c.cidade) falta('cidade', 'Cidade do cliente.');
-  else if (c.uf && !CAT.cidades.some(x => x[0] === c.uf && x[1] === c.cidade)) falta('cidade', `Cidade "${c.cidade}" não encontrada em ${c.uf} — escolha na lista.`);
+  else if (c.uf && !CAT.cidades.some(x => x[0] === c.uf && x[1] === c.cidade)) falta('cidade', `Escolha a cidade na lista de ${c.uf}.`);
   if (!emailOk(c.email)) falta('email', 'E-mail de contato inválido.');
   if (!emailOk(c.emailXml)) falta('emailXml', 'E-mail para XML inválido.');
   const tel = digitos(c.telefone);
@@ -697,12 +739,13 @@ function restaurarRascunho() {
   if (!r) return;
   document.querySelector(`input[name=tipoCli][value=${r.tipoCli}]`).checked = true;
   Object.entries(r.campos || {}).forEach(([k, v]) => {
-    const el = campo(k); if (!el) return;
-    if ((k === 'uf' || k === 'cidade') && !v) return;   // rascunho sem local mantém Teresina - PI
+    const el = campo(k); if (!el || ['uf', 'cidade', 'ufInst', 'cidadeInst'].includes(k)) return;
     if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
   });
-  if (r.campos?.uf) cidadesUf(r.campos.uf, 'dlCidades');
-  if (r.campos?.ufInst) cidadesUf(r.campos.ufInst, 'dlCidadesInst');
+  // UF primeiro, depois a lista de cidades dela (rascunho sem local mantém Teresina - PI)
+  if (r.campos?.uf) { $('cUf').value = r.campos.uf; cidadesUf(r.campos.uf, 'cCidade'); $('cCidade').value = normCidade(r.campos.cidade || ''); }
+  if (r.campos?.ufInst) { $('cUfInst').value = r.campos.ufInst; cidadesUf(r.campos.ufInst, 'cCidadeInst'); $('cCidadeInst').value = normCidade(r.campos.cidadeInst || ''); }
+  if (digitos(r.campos?.cep).length === 8) setTimeout(consultarCep, 0);
   document.querySelectorAll('.loc2').forEach(x => x.hidden = !$('cOutroLocal').checked);
   Object.assign(st, r.st || {});
   if (CAT.itens.some(i => i.nome === r.modulo)) $('sModulo').value = r.modulo;

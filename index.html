@@ -61,9 +61,9 @@
           <label class="pf" hidden>CPF *<input class="inp" data-c="cpf" inputmode="numeric" placeholder="000.000.000-00"></label>
           <label class="pf" hidden>Data de nascimento *<input class="inp" data-c="nascimento" type="date"></label>
           <label class="c2">Endereço (rua, número, bairro) *<input class="inp" data-c="endereco" placeholder="Rua Exemplo, 123, Centro"></label>
-          <label>CEP *<input class="inp" data-c="cep" inputmode="numeric" placeholder="00000-000"></label>
+          <label>CEP *<input class="inp" data-c="cep" id="cCep" inputmode="numeric" placeholder="00000-000" maxlength="9"><small class="cep-msg" id="cepMsg"></small></label>
           <label>UF *<select class="inp" data-c="uf" id="cUf"></select></label>
-          <label class="c2">Cidade *<input class="inp" data-c="cidade" id="cCidade" list="dlCidades" autocomplete="off"></label>
+          <label class="c2">Cidade *<select class="inp" data-c="cidade" id="cCidade"></select></label>
           <label class="c2">Localização (link do Google Maps)<input class="inp" data-c="maps" placeholder="https://maps.google.com/..."></label>
           <label>E-mail de contato *<input class="inp" data-c="email" type="email"></label>
           <label>E-mail para XML da NF *<input class="inp" data-c="emailXml" type="email"></label>
@@ -72,9 +72,8 @@
           <label class="c2 chk"><input type="checkbox" data-c="rural"> Entrega em zona rural (estrada de chão)</label>
           <label class="c2 chk"><input type="checkbox" data-c="outroLocal" id="cOutroLocal"> Instalação em outra cidade</label>
           <label class="loc2 nova-linha" hidden>UF da instalação<select class="inp" data-c="ufInst" id="cUfInst"></select></label>
-          <label class="loc2 c2" hidden>Cidade da instalação<input class="inp" data-c="cidadeInst" id="cCidadeInst" list="dlCidadesInst" autocomplete="off"></label>
+          <label class="loc2 c2" hidden>Cidade da instalação<select class="inp" data-c="cidadeInst" id="cCidadeInst"></select></label>
         </div>
-        <datalist id="dlCidades"></datalist><datalist id="dlCidadesInst"></datalist>
       </section>
 
       <section class="card" id="cSistema">
