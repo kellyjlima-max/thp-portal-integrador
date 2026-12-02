@@ -184,12 +184,21 @@ async function consultarCep() {
       return;
     }
     const cidade = normCidade(j.localidade);
+    const cidadeAntes = normCidade($('cCidade').value), ufAntes = $('cUf').value;
     CEP_INFO = { cep: d, ok: true, uf: j.uf, cidade };
     $('cUf').value = j.uf; cidadesUf(j.uf, 'cCidade');
     if ([...$('cCidade').options].some(o => o.value === cidade)) $('cCidade').value = cidade;
+    // Troca rua e bairro pelos do CEP e mantém o número que o integrador já digitou
     const end = campo('endereco');
-    if (!end.value.trim() && j.logradouro) { end.value = `${j.logradouro}, , ${j.bairro || ''}`.trim(); }
-    $('cepMsg').textContent = `✓ ${j.logradouro ? j.logradouro + ' · ' : ''}${j.bairro ? j.bairro + ' · ' : ''}${j.localidade} - ${j.uf}`; $('cepMsg').className = 'cep-msg bom';
+    if (j.logradouro) {
+      const pt = end.value.split(',').map(x => x.trim());
+      const num = pt.length >= 3 ? pt[1] : (pt.length === 2 && /^\d|^s\/?n$/i.test(pt[1]) ? pt[1] : '');
+      end.value = `${j.logradouro}, ${num}, ${j.bairro || ''}`;
+      end.classList.remove('erro');
+    } else if (cidadeAntes !== cidade || ufAntes !== j.uf) {
+      end.value = '';   // CEP geral de outra cidade: o endereço antigo não vale mais
+    }
+    $('cepMsg').textContent = `✓ ${j.logradouro ? j.logradouro + ' · ' : ''}${j.bairro ? j.bairro + ' · ' : ''}${j.localidade} - ${j.uf}${j.logradouro ? '' : ' (CEP geral da cidade: digite rua, número e bairro)'}`; $('cepMsg').className = 'cep-msg bom';
     freteAuto(); calcular(); salvarRascunho();
   } catch (e) {
     CEP_INFO = { cep: d, ok: null };   // sem resposta: não bloqueia, a THP confere
