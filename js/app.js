@@ -284,6 +284,18 @@ function descontoUi() {
     + (d.esp ? ' Negociação especial sujeita à aprovação da THP.' : '');
 }
 
+// ── Frete: CIF Nordeste com item [CD Nordeste] é faturado pelo CD Pernambuco (6,5%); de Itajaí, 8,5% (lista WEG) ──
+const FRETE_CD_PE = 1.065;
+const ehNordesteCif = nome => /^CIF.*Nordeste/i.test(nome || '');
+const temCdNordeste = linhas => linhas.some(l => /\[CD Nordeste\]/i.test(l.nome) && (l.qtd > 0));
+function freteDe(linhas) {
+  const sel = CAT.frete.find(f => f.nome === $('pFrete').value) || { nome: $('pFrete').value, fator: 1 };
+  if (ehNordesteCif(sel.nome) && temCdNordeste(linhas))
+    return { nome: `${sel.nome} · faturamento pelo CD Pernambuco (frete 6,5%)`, fator: FRETE_CD_PE, cdPe: true };
+  return { nome: sel.nome, fator: sel.fator, cdPe: false };
+}
+const nomeFrete = n => n.replace(/^CIF - Sem descarga - /, 'CIF · ').replace(/^FOB - .*/, 'FOB (retira em Itajaí)');
+
 // ── Cálculo ──
 let ULTIMO = null;
 function config() {
@@ -310,11 +322,12 @@ function calcular() {
     if (k in st.ajustes) return { ...l, sugerido: l.qtd, qtd: st.ajustes[k], alterado: st.ajustes[k] !== l.qtd };
     return { ...l, sugerido: l.qtd };
   });
-  const frete = (CAT.frete.find(f => f.nome === $('pFrete').value) || { fator: 1 }).fator;
+  const fr = freteDe(kit.linhas);
+  const frete = fr.fator;
   const desc = descontoAtual();
   const preco = Kit.precificar(linhas.filter(l => l.qtd > 0), frete, desc.fator);
   const porNome = Object.fromEntries(preco.linhas.map(l => [l.nome, l]));
-  ULTIMO = { desc, cfg, kit, linhas: linhas.map(l => porNome[l.nome] ? { ...l, ...porNome[l.nome] } : { ...l, unit: 0, total: 0 }), preco, frete };
+  ULTIMO = { desc, fr, cfg, kit, linhas: linhas.map(l => porNome[l.nome] ? { ...l, ...porNome[l.nome] } : { ...l, unit: 0, total: 0 }), preco, frete };
   renderComp(); renderResumo(); salvarRascunho();
 }
 
@@ -389,11 +402,17 @@ function renderResumo() {
   const fcf = ULTIMO.desc.fator * ULTIMO.frete;
   $('rFcf').textContent = fmt(fcf, 6);
   $('rFcfDesc').textContent = `= ${fmt(fcf * 100, 2)}% da lista WEG · desconto equivalente de ${fmt((1 - fcf) * 100, 2)}%`;
-  $('rFcfTab').innerHTML = '<tr><th>Frete</th><th>Fator c/ frete</th><th>Desc. s/ lista</th></tr>' + CAT.frete.map(f => {
-    const v = ULTIMO.desc.fator * f.fator;
-    return `<tr class="${f.nome === $('pFrete').value ? 'on' : ''}"><td>${esc(f.nome.replace(/^CIF - Sem descarga - /, 'CIF · ').replace(/^FOB - .*/, 'FOB (retira em Itajaí)'))}</td><td>${fmt(v, 6)}</td><td>${fmt((1 - v) * 100, 2)}%</td></tr>`;
+  const casos = [];
+  CAT.frete.forEach(f => {
+    const ne = ehNordesteCif(f.nome);
+    casos.push({ nome: nomeFrete(f.nome) + (ne ? ' · de Itajaí (8,5%)' : ''), fator: f.fator, on: f.nome === $('pFrete').value && !ULTIMO.fr.cdPe });
+    if (ne) casos.push({ nome: 'CIF · Região Nordeste · CD Pernambuco (6,5%)', fator: FRETE_CD_PE, on: f.nome === $('pFrete').value && ULTIMO.fr.cdPe });
+  });
+  $('rFcfTab').innerHTML = '<tr><th>Frete</th><th>Fator c/ frete</th><th>Desc. s/ lista</th></tr>' + casos.map(c => {
+    const v = ULTIMO.desc.fator * c.fator;
+    return `<tr class="${c.on ? 'on' : ''}"><td>${esc(c.nome)}</td><td>${fmt(v, 6)}</td><td>${fmt((1 - v) * 100, 2)}%</td></tr>`;
   }).join('');
-  $('rFator').textContent = `Fator ${fmt(ULTIMO.desc.fator, 6)} · ${ULTIMO.desc.rotulo}${ME.simulando ? ' (simulação: ' + ME.simulando + ')' : ''} · frete ×${fmt(ULTIMO.frete, 3)}`;
+  $('rFator').textContent = `Fator ${fmt(ULTIMO.desc.fator, 6)} · ${ULTIMO.desc.rotulo}${ME.simulando ? ' (simulação: ' + ME.simulando + ')' : ''} · frete ×${fmt(ULTIMO.frete, 3)}${ULTIMO.fr.cdPe ? ' (CD Pernambuco)' : ''}`;
   const av = [...kit.avisos];
   if (kit.isopleta) av.push(`Isopleta da instalação: ${kit.isopleta} m/s.`);
   $('rAvisos').innerHTML = av.map(a => `<div class="${/^Isopleta|^A quantidade|^A montagem/.test(a) ? 'inf' : ''}">${esc(a)}</div>`).join('');
@@ -506,7 +525,7 @@ function gerarFolha() {
     <div class="f-blocos">
       <div><small>Cliente</small><span>${esc(nomeCli(c))}</span></div>
       <div><small>Tabela vigente</small><span>${esc(CAT.lista)}</span></div>
-      <div><small>Modalidade de frete</small><span>${esc($('pFrete').value)}</span></div>
+      <div><small>Modalidade de frete</small><span>${esc(ULTIMO.fr.nome)}</span></div>
       <div><small>Local da instalação</small><span>${esc(local)}</span></div>
       <div><small>Integrador</small><span>${esc(ME.integrador || ME.nome)} · ${esc(ME.email)}</span></div>
       <div><small>Estrutura</small><span>${esc(Kit.ESTRUTURAS[cfg.estrutura.tipo])}${kit.isopleta && ['ceramico', 'fibrocimento', 'solo'].includes(cfg.estrutura.tipo) ? ` · isopleta ${kit.isopleta} m/s` : ''}</span></div>
@@ -560,7 +579,7 @@ function abrirEmail() {
     `Valor total: ${brl(preco.total)} (desconto ${ULTIMO.desc.rotulo})`,
     ...(ULTIMO.desc.esp && ULTIMO.desc.extra ? [`Negociação especial: ${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}`] : []),
     `Pagamento: ${$('pCond').selectedOptions[0].textContent}`,
-    `Frete: ${$('pFrete').value}`, '',
+    `Frete: ${ULTIMO.fr.nome}`, '',
     '(Anexar o PDF da folha do pedido antes de enviar.)', '', `Integrador: ${ME.integrador || ME.nome}`,
   ].join('\n');
   location.href = `mailto:${encodeURIComponent(ME.emailPedidos || '')}?subject=${encodeURIComponent('PEDIDO- ' + nomeCli(c).toUpperCase())}&body=${encodeURIComponent(corpo)}`;
