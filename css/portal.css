@@ -139,11 +139,12 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 
 /* ── Folha do pedido (impressão / Salvar como PDF) ── */
 .folha { display:none; }
-@page { size:A4; margin:10mm; }
+@page { size:A4 portrait; margin:10mm; }
 @media print {
   html, body { background:#fff; font-size:10.5pt; }
   #app, #login { display:none !important; }
   .folha { display:block; color:#1b2430; }
+  .folha, .folha * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 }
 .folha .f-top { display:flex; justify-content:space-between; align-items:flex-start; border-bottom:3px solid var(--azul); padding-bottom:8px; }
 .folha .f-top h1 { font-size:18pt; color:var(--azul); letter-spacing:.5px; }
