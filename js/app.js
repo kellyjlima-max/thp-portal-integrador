@@ -133,7 +133,7 @@ function montarFormulario() {
   $('sStringBox').onchange = calcular; $('sGarantia').onchange = calcular;
   $('bAddInv').onclick = () => { st.inversores.push({ nome: '', qtd: 1 }); listaInversores(); calcular(); };
   $('bAddBat').onclick = () => { st.baterias.push({ nome: '', qtd: 1 }); listaBaterias(); calcular(); };
-  ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas', 'eIso'].forEach(id => $(id).oninput = () => { estruturaUi(); calcular(); });
+  ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas'].forEach(id => $(id).oninput = () => { estruturaUi(); calcular(); });
   ['dDesc', 'dEspPct', 'dEspJust'].forEach(id => $(id).oninput = () => { $(id).classList.remove('erro'); descontoUi(); calcular(); });
   $('dEsp').onchange = () => { descontoUi(); calcular(); };
   descontoPadrao();
@@ -241,10 +241,10 @@ function estruturaUi() {
   document.querySelectorAll('.eFibro').forEach(x => x.hidden = t !== 'fibrocimento');
   document.querySelectorAll('.eMetal').forEach(x => x.hidden = !(t === 'metalico' && st.sistema !== 'micro'));
   document.querySelectorAll('.eCarport').forEach(x => x.hidden = t !== 'carport');
-  document.querySelectorAll('.eIso').forEach(x => x.hidden = !['ceramico', 'fibrocimento', 'solo'].includes(t));
   $('eNota').textContent = t === 'fibrocimento' ? 'Região do telhado conforme o mapa de regiões de instalação da WEG (H ou I; ou H, I, F, G ou J).'
     : t === 'carport' ? 'Carport GSFW-40 V2: cada 2 vagas = 15 módulos; compatível só com módulos de 2,701 m².'
-    : t === 'solo' ? 'Estrutura fixa de solo dimensionada pela isopleta da cidade.' : '';
+    : t === 'solo' ? 'Estrutura fixa de solo dimensionada pela isopleta (vento) da cidade da instalação, como na planilha WEG.' : '';
+  if (['ceramico', 'fibrocimento'].includes(t)) $('eNota').textContent += ' O kit é escolhido pela isopleta (vento) da cidade da instalação e pela largura do módulo, como na planilha WEG.';
 }
 function addExtra() {
   const v = $('xBusca').value.trim();
@@ -343,7 +343,7 @@ function config() {
     inversores: st.inversores.filter(x => x.nome),
     stringBox: $('sStringBox').checked, garantiaEstendida: $('sGarantia').checked,
     uf: localUf(), cidade: semAcento(localCidade()).toUpperCase().trim(),
-    isopleta: $('eIso').value ? +$('eIso').value : null,
+    isopleta: null,   // sempre pela cidade (Cadastro cidades da planilha WEG)
     estrutura: { tipo: $('eTipo').value, fixacao: $('eFixacao').value, regiao: $('eRegiao').value, perfil: $('ePerfil').value,
                  fileiras: +$('eFileiras').value || 1, vagas: +$('eVagas').value || 0 },
     extras: [...(st.sistema === 'hibrido' ? st.baterias.filter(x => x.nome) : []), ...st.extras],
@@ -634,7 +634,7 @@ function salvarRascunho() {
     localStorage.setItem(RASCUNHO, JSON.stringify({
       campos, tipoCli: document.querySelector('input[name=tipoCli]:checked').value, st,
       modulo: $('sModulo').value, qtd: $('sQtd').value, micro: $('sMicro').value, sb: $('sStringBox').checked, ga: $('sGarantia').checked,
-      est: ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas', 'eIso'].map(id => $(id).value),
+      est: ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas'].map(id => $(id).value),
       frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value,
       desc: [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value],
     }));
@@ -653,7 +653,7 @@ function restaurarRascunho() {
   if (CAT.itens.some(i => i.nome === r.modulo)) $('sModulo').value = r.modulo;
   $('sQtd').value = r.qtd || 20; if (r.micro) $('sMicro').value = r.micro;
   $('sStringBox').checked = !!r.sb; $('sGarantia').checked = !!r.ga;
-  ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas', 'eIso'].forEach((id, k) => { if (r.est && r.est[k] != null) $(id).value = r.est[k]; });
+  ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas'].forEach((id, k) => { if (r.est && r.est[k] != null) $(id).value = r.est[k]; });
   condicoes();
   if (CAT.frete.some(f => f.nome === r.frete) || r.frete === FRETE_CD_PE_NOME) $('pFrete').value = r.frete;
   if (r.cond) $('pCond').value = r.cond;
