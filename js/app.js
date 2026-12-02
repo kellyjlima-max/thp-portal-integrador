@@ -107,7 +107,14 @@ function montarFormulario() {
   $('sModulo').innerHTML = itensDe(i => i.sec === 'modulo').map(m => opt(m.nome, `${m.nome} · SAP ${m.sap}`)).join('');
   $('sMicro').innerHTML = itensDe(i => i.sec === 'inversor' && /micro/i.test(i.tipo)).map(m => opt(m.nome, `${m.nome} · ${fmt(m.kw, 1)} kW · ${m.entradas} módulos`)).join('');
   $('sMicro').value = Kit.MICRO_M024;
-  $('pFrete').innerHTML = CAT.frete.map(f => opt(f.nome, `${f.nome}${f.fator !== 1 ? ` (+${fmt((f.fator - 1) * 100, 1)}%)` : ''}`)).join('');
+  // Nordeste aparece em duas opções: de Itajaí (lista WEG, 8,5%) e faturado pelo CD Pernambuco (6,5%)
+  $('pFrete').innerHTML = CAT.frete.map(f => {
+    const pct = f.fator !== 1 ? ` (+${fmt((f.fator - 1) * 100, 1)}%)` : '';
+    return ehNordesteCif(f.nome)
+      ? opt(f.nome, `${f.nome} - de Itajaí${pct}`) + opt(FRETE_CD_PE_NOME, `${f.nome} - CD Pernambuco (+${fmt((FRETE_CD_PE - 1) * 100, 1)}%)`)
+      : opt(f.nome, f.nome + pct);
+  }).join('');
+  { const ne = CAT.frete.find(f => ehNordesteCif(f.nome)); if (ne) $('pFrete').value = ne.nome; }   // padrão: Nordeste (região da THP)
   condicoes();
   // Itens adicionais: tudo que não é módulo nem estrutura de solo/carport (essas vêm pela etapa Estrutura)
   $('dlItens').innerHTML = itensDe(i => i.sec !== 'modulo' && i.tipo !== 'Estrutura para solo fixo' && i.sap && i.sap !== '-')
@@ -173,7 +180,7 @@ function freteAuto() {
   if (!uf || !CAT) return;
   const reg = Object.keys(UFS_REGIAO).find(r => UFS_REGIAO[r].includes(uf));
   const f = CAT.frete.find(x => x.nome.endsWith('Região ' + reg));
-  if (f) $('pFrete').value = f.nome;
+  if (f && !(ehNordesteCif(f.nome) && $('pFrete').value === FRETE_CD_PE_NOME)) $('pFrete').value = f.nome;
 }
 const localUf = () => $('cOutroLocal').checked && $('cUfInst').value ? $('cUfInst').value : $('cUf').value;
 const localCidade = () => $('cOutroLocal').checked && $('cCidadeInst').value ? $('cCidadeInst').value : $('cCidade').value;
@@ -288,11 +295,26 @@ function descontoUi() {
 const FRETE_CD_PE = 1.065;
 const ehNordesteCif = nome => /^CIF.*Nordeste/i.test(nome || '');
 const temCdNordeste = linhas => linhas.some(l => /\[CD Nordeste\]/i.test(l.nome) && (l.qtd > 0));
+const FRETE_CD_PE_NOME = 'CD_PE';
 function freteDe(linhas) {
+  const ne = CAT.frete.find(f => ehNordesteCif(f.nome));
+  // Mantém a opção do Nordeste coerente com o kit: com item [CD Nordeste] o faturamento é pelo CD Pernambuco
+  if (ne) {
+    const cd = temCdNordeste(linhas);
+    if (cd && $('pFrete').value === ne.nome) $('pFrete').value = FRETE_CD_PE_NOME;
+    else if (!cd && $('pFrete').value === FRETE_CD_PE_NOME) $('pFrete').value = ne.nome;
+  }
+  freteNota(linhas);
+  if ($('pFrete').value === FRETE_CD_PE_NOME)
+    return { nome: `${ne ? ne.nome : 'CIF - Região Nordeste'} · faturamento pelo CD Pernambuco (frete 6,5%)`, fator: FRETE_CD_PE, cdPe: true };
   const sel = CAT.frete.find(f => f.nome === $('pFrete').value) || { nome: $('pFrete').value, fator: 1 };
-  if (ehNordesteCif(sel.nome) && temCdNordeste(linhas))
-    return { nome: `${sel.nome} · faturamento pelo CD Pernambuco (frete 6,5%)`, fator: FRETE_CD_PE, cdPe: true };
-  return { nome: sel.nome, fator: sel.fator, cdPe: false };
+  return { nome: sel.nome + (ehNordesteCif(sel.nome) ? ' · saída de Itajaí (frete 8,5%)' : ''), fator: sel.fator, cdPe: false };
+}
+function freteNota(linhas) {
+  const ne = $('pFrete').value === FRETE_CD_PE_NOME || ehNordesteCif($('pFrete').value);
+  $('fNota').textContent = !ne ? '' : temCdNordeste(linhas)
+    ? 'Kit com item [CD Nordeste]: faturamento pelo CD Pernambuco, frete 6,5%.'
+    : 'Nenhum item [CD Nordeste] no kit: saída de Itajaí, frete 8,5%. Para frete 6,5%, escolha módulos/itens [CD Nordeste].';
 }
 const nomeFrete = n => n.replace(/^CIF - Sem descarga - /, 'CIF · ').replace(/^FOB - .*/, 'FOB (retira em Itajaí)');
 
@@ -406,7 +428,7 @@ function renderResumo() {
   CAT.frete.forEach(f => {
     const ne = ehNordesteCif(f.nome);
     casos.push({ nome: nomeFrete(f.nome) + (ne ? ' · de Itajaí (8,5%)' : ''), fator: f.fator, on: f.nome === $('pFrete').value && !ULTIMO.fr.cdPe });
-    if (ne) casos.push({ nome: 'CIF · Região Nordeste · CD Pernambuco (6,5%)', fator: FRETE_CD_PE, on: f.nome === $('pFrete').value && ULTIMO.fr.cdPe });
+    if (ne) casos.push({ nome: 'CIF · Região Nordeste · CD Pernambuco (6,5%)', fator: FRETE_CD_PE, on: ULTIMO.fr.cdPe });
   });
   $('rFcfTab').innerHTML = '<tr><th>Frete</th><th>Fator c/ frete</th><th>Desc. s/ lista</th></tr>' + casos.map(c => {
     const v = ULTIMO.desc.fator * c.fator;
@@ -615,7 +637,7 @@ function restaurarRascunho() {
   $('sStringBox').checked = !!r.sb; $('sGarantia').checked = !!r.ga;
   ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas', 'eIso'].forEach((id, k) => { if (r.est && r.est[k] != null) $(id).value = r.est[k]; });
   condicoes();
-  if (CAT.frete.some(f => f.nome === r.frete)) $('pFrete').value = r.frete;
+  if (CAT.frete.some(f => f.nome === r.frete) || r.frete === FRETE_CD_PE_NOME) $('pFrete').value = r.frete;
   if (r.cond) $('pCond').value = r.cond;
   $('pObs').value = r.obs || '';
   if (r.desc) { [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value] = r.desc; descontoUi(); }
