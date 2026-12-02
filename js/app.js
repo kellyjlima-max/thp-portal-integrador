@@ -73,7 +73,7 @@ async function iniciar() {
   if (ME.thp && ME.simulacoes.length) {
     $('simulaBox').hidden = false;
     $('simula').innerHTML = '<option value="">— meu login —</option>' + ME.simulacoes.map(s => `<option value="${s.chave}">${esc(s.nome)}</option>`).join('');
-    $('simula').onchange = async e => { ME = await api('/api/me' + (e.target.value ? '?como=' + e.target.value : '')); calcular(); };
+    $('simula').onchange = async e => { ME = await api('/api/me' + (e.target.value ? '?como=' + e.target.value : '')); if (CAT) descontoPadrao(); calcular(); };
   }
   if (!CAT) {
     try { CAT = await api('/api/catalogo'); } catch (e) { if (e.message !== 'login') alert('Não foi possível carregar a lista de preços: ' + e.message); return; }
@@ -127,6 +127,9 @@ function montarFormulario() {
   $('bAddInv').onclick = () => { st.inversores.push({ nome: '', qtd: 1 }); listaInversores(); calcular(); };
   $('bAddBat').onclick = () => { st.baterias.push({ nome: '', qtd: 1 }); listaBaterias(); calcular(); };
   ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas', 'eIso'].forEach(id => $(id).oninput = () => { estruturaUi(); calcular(); });
+  ['dDesc', 'dEspPct', 'dEspJust'].forEach(id => $(id).oninput = () => { $(id).classList.remove('erro'); descontoUi(); calcular(); });
+  $('dEsp').onchange = () => { descontoUi(); calcular(); };
+  descontoPadrao();
   $('pFrete').onchange = calcular; $('pCond').onchange = () => { condNota(); calcular(); };
   $('bAddExtra').onclick = addExtra;
   $('xBusca').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addExtra(); } };
@@ -254,6 +257,32 @@ function listaExtras() {
   $('listaExtras').querySelectorAll('[data-xx]').forEach(b => b.onclick = () => { st.extras.splice(+b.dataset.xx, 1); listaExtras(); calcular(); });
 }
 
+// ── Desconto: A (fixo) + desconto do integrador (editável) + negociação especial (% e justificativa) ──
+function descontoAtual() {
+  const pct = Math.max(0, parseFloat(String($('dDesc').value).replace(',', '.')) || 0);
+  const esp = $('dEsp').checked;
+  const extra = esp ? Math.max(0, parseFloat(String($('dEspPct').value).replace(',', '.')) || 0) : 0;
+  const just = esp ? $('dEspJust').value.trim() : '';
+  const fator = ME.fatorA * (1 - pct / 100) * (1 - extra / 100);
+  const rotulo = `A+${fmt(pct, pct % 1 ? 1 : 0)}%` + (extra ? ` + ${fmt(extra, extra % 1 ? 1 : 0)}% (negociação especial)` : '');
+  const cadastro = ME.desconto;
+  return { pct, extra, just, esp, fator, rotulo, cadastro, difere: cadastro != null && pct !== +cadastro };
+}
+function descontoPadrao() {
+  $('dDesc').value = ME.desconto != null ? ME.desconto : 0;
+  $('dEsp').checked = !!ME.extra;
+  $('dEspPct').value = ME.extra || '';
+  $('dEspJust').value = ME.extra ? 'Desconto adicional acordado com a THP' : '';
+  descontoUi();
+}
+function descontoUi() {
+  document.querySelectorAll('.dEsp').forEach(x => x.hidden = !$('dEsp').checked);
+  const d = descontoAtual();
+  $('dNota').textContent = (ME.desconto != null ? `Desconto do seu cadastro: A+${fmt(ME.desconto, ME.desconto % 1 ? 1 : 0)}%. ` : 'Desconto do seu cadastro ainda não informado. ')
+    + (d.difere ? 'O desconto informado é diferente do cadastro e será conferido pela THP.' : '')
+    + (d.esp ? ' Negociação especial sujeita à aprovação da THP.' : '');
+}
+
 // ── Cálculo ──
 let ULTIMO = null;
 function config() {
@@ -281,9 +310,10 @@ function calcular() {
     return { ...l, sugerido: l.qtd };
   });
   const frete = (CAT.frete.find(f => f.nome === $('pFrete').value) || { fator: 1 }).fator;
-  const preco = Kit.precificar(linhas.filter(l => l.qtd > 0), frete, ME.fator);
+  const desc = descontoAtual();
+  const preco = Kit.precificar(linhas.filter(l => l.qtd > 0), frete, desc.fator);
   const porNome = Object.fromEntries(preco.linhas.map(l => [l.nome, l]));
-  ULTIMO = { cfg, kit, linhas: linhas.map(l => porNome[l.nome] ? { ...l, ...porNome[l.nome] } : { ...l, unit: 0, total: 0 }), preco, frete };
+  ULTIMO = { desc, cfg, kit, linhas: linhas.map(l => porNome[l.nome] ? { ...l, ...porNome[l.nome] } : { ...l, unit: 0, total: 0 }), preco, frete };
   renderComp(); renderResumo(); salvarRascunho();
 }
 
@@ -354,9 +384,8 @@ function renderResumo() {
   $('rVMod').textContent = brl(preco.modulos);
   $('rVDem').textContent = brl(preco.demais);
   $('rTotal').textContent = brl(preco.total);
-  $('rFator').textContent = `Fator ${fmt(ME.fator, 6)} · ${ME.rotulo}${ME.simulando ? ' (simulação: ' + ME.simulando + ')' : ''} · frete ×${fmt(ULTIMO.frete, 3)}`;
+  $('rFator').textContent = `Fator ${fmt(ULTIMO.desc.fator, 6)} · ${ULTIMO.desc.rotulo}${ME.simulando ? ' (simulação: ' + ME.simulando + ')' : ''} · frete ×${fmt(ULTIMO.frete, 3)}`;
   const av = [...kit.avisos];
-  if (!ME.cadastrado) av.unshift('Desconto do seu cadastro ainda não informado: valores calculados no fator A. A THP confirma o valor final.');
   if (kit.isopleta) av.push(`Isopleta da instalação: ${kit.isopleta} m/s.`);
   $('rAvisos').innerHTML = av.map(a => `<div class="${/^Isopleta|^A quantidade|^A montagem/.test(a) ? 'inf' : ''}">${esc(a)}</div>`).join('');
 }
@@ -409,6 +438,10 @@ function validar() {
   if (st.sistema !== 'micro' && !st.inversores.some(x => x.nome && +x.qtd > 0)) erros.push('Escolha o(s) inversor(es).');
   if (st.sistema === 'hibrido' && !st.baterias.some(x => x.nome && +x.qtd > 0)) erros.push('Kit híbrido: inclua a(s) bateria(s).');
   if ($('pCond').value === 'OUTRA' && !$('pObs').value.trim()) erros.push('Descreva a condição de pagamento nas observações.');
+  if ($('dEsp').checked) {
+    if (!(parseFloat(String($('dEspPct').value).replace(',', '.')) > 0)) { $('dEspPct').classList.add('erro'); erros.push('Negociação especial: informe o percentual.'); }
+    if (!$('dEspJust').value.trim()) { $('dEspJust').classList.add('erro'); erros.push('Negociação especial: informe a justificativa.'); }
+  }
   const bloq = ULTIMO.kit.avisos.filter(a => /não há kit|não há estrutura|não está na lista|Informe a cidade/i.test(a));
   bloq.forEach(a => erros.push(a));
   $('rErros').innerHTML = erros.length ? `<b>Antes de gerar a folha, corrija:</b><ul>${erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : '';
@@ -450,7 +483,9 @@ function gerarFolha() {
     ['Entrega', c.entrega === 'integrador' ? 'No endereço do integrador (combinar com a transportadora)' : 'No endereço do cliente'],
     ['Zona rural', c.rural ? 'Sim — estrada de chão' : 'Não'],
     ['Condição de pagamento', cond],
+    ['Desconto', ULTIMO.desc.rotulo.replace(/ \+ .*$/, '') + (ULTIMO.desc.difere ? ` (cadastro: A+${fmt(ULTIMO.desc.cadastro, 1)}%)` : '')],
   ]);
+  if (ULTIMO.desc.esp && ULTIMO.desc.extra) dados.push(['Negociação especial', `${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}`]);
   if (c.outroLocal) dados.push(['Local da instalação', `${c.cidadeInst} - ${c.ufInst}`]);
   const obs = $('pObs').value.trim();
   const avisos = kit.avisos.filter(a => !/^A montagem|^A quantidade de cabo/.test(a));
@@ -479,7 +514,7 @@ function gerarFolha() {
     <div class="f-inv quebra">
       <table><thead><tr><th>Composição do investimento</th><th style="text-align:right">Valor</th></tr></thead>
         <tbody><tr><td>Módulos</td><td>${brl(preco.modulos)}</td></tr><tr><td>Demais equipamentos</td><td>${brl(preco.demais)}</td></tr></tbody></table>
-      <div class="f-total"><small>Investimento total</small><b>${brl(preco.total)}</b><span>Fator ${fmt(ME.fator, 6)} · Desconto ${esc(ME.rotulo)}</span></div>
+      <div class="f-total"><small>Investimento total</small><b>${brl(preco.total)}</b><span>Fator ${fmt(ULTIMO.desc.fator, 6)} · Desconto ${esc(ULTIMO.desc.rotulo)}</span></div>
     </div>
     <div class="quebra"><h3>Dados para faturamento e entrega (${c.pf ? 'pessoa física' : 'pessoa jurídica'})</h3>
       <div class="f-dados">${dados.map(([k, v]) => `<div><small>${esc(k)}</small><span>${esc(v)}</span></div>`).join('')}
@@ -513,7 +548,8 @@ function abrirEmail() {
     'Olá, equipe THP!', '', 'Segue em anexo a folha do pedido gerada no Portal do Integrador.', '',
     `Cliente: ${nomeCli(c)} (${c.pf ? 'CPF ' + fDoc(c.cpf, true) : 'CNPJ ' + fDoc(c.cnpj)})`,
     `Gerador: ${fmt(kit.kwp, 2)} kWp · ${cfg.qtdModulos} × ${cfg.modulo} · ${descricaoSistema()}`,
-    `Valor total: ${brl(preco.total)} (${ME.rotulo})`,
+    `Valor total: ${brl(preco.total)} (desconto ${ULTIMO.desc.rotulo})`,
+    ...(ULTIMO.desc.esp && ULTIMO.desc.extra ? [`Negociação especial: ${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}`] : []),
     `Pagamento: ${$('pCond').selectedOptions[0].textContent}`,
     `Frete: ${$('pFrete').value}`, '',
     '(Anexar o PDF da folha do pedido antes de enviar.)', '', `Integrador: ${ME.integrador || ME.nome}`,
@@ -532,6 +568,7 @@ function salvarRascunho() {
       modulo: $('sModulo').value, qtd: $('sQtd').value, micro: $('sMicro').value, sb: $('sStringBox').checked, ga: $('sGarantia').checked,
       est: ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas', 'eIso'].map(id => $(id).value),
       frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value,
+      desc: [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value],
     }));
   } catch (e) { /* sem armazenamento: segue sem rascunho */ }
 }
@@ -553,6 +590,7 @@ function restaurarRascunho() {
   if (CAT.frete.some(f => f.nome === r.frete)) $('pFrete').value = r.frete;
   if (r.cond) $('pCond').value = r.cond;
   $('pObs').value = r.obs || '';
+  if (r.desc) { [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value] = r.desc; descontoUi(); }
   listaExtras();
 }
 

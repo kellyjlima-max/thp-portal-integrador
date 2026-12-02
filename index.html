@@ -132,7 +132,16 @@
       </section>
 
       <section class="card" id="cPagto">
-        <h2><span class="n">5</span> Frete e pagamento</h2>
+        <h2><span class="n">5</span> Desconto, frete e pagamento</h2>
+        <div class="desc-box">
+          <label class="desc-a">Desconto
+            <span class="desc-linha"><b>A</b> + <input class="inp" id="dDesc" type="number" min="0" max="60" step="0.5" inputmode="decimal"> %</span>
+          </label>
+          <label class="chk"><input type="checkbox" id="dEsp"> Negociação especial</label>
+          <label class="dEsp" hidden>Desconto adicional (%)<input class="inp" id="dEspPct" type="number" min="0" max="30" step="0.5" inputmode="decimal" placeholder="ex.: 2"></label>
+          <label class="dEsp c-just" hidden>Justificativa *<input class="inp" id="dEspJust" placeholder="ex.: 2% de verba de marketing"></label>
+        </div>
+        <p class="nota" id="dNota"></p>
         <div class="grid">
           <label class="c2">Modalidade de frete<select class="inp" id="pFrete"></select></label>
           <label class="c2">Condição de pagamento<select class="inp" id="pCond"></select></label>

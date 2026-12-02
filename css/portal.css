@@ -202,3 +202,11 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .folha .f-top .f-esq { display:flex; align-items:center; gap:10px; }
 .folha .f-top .f-logo { width:46px; height:46px; border-radius:8px; }
 .comp .sel-comp { width:100%; max-width:420px; border:1px solid var(--borda); border-radius:8px; padding:4px 6px; font-size:13px; background:#fff; display:block; }
+.desc-box { display:flex; flex-wrap:wrap; gap:10px 16px; align-items:flex-end; margin-bottom:12px; padding:10px 12px; background:var(--azul2); border-radius:12px; }
+.desc-box label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--txt2); }
+.desc-box label.chk { flex-direction:row; align-items:center; gap:8px; font-size:13px; color:var(--txt); padding-bottom:9px; }
+.desc-linha { display:flex; align-items:center; gap:6px; font-size:15px; color:var(--txt); }
+.desc-linha b { color:var(--azul); font-size:17px; }
+.desc-linha .inp { width:80px; text-align:right; }
+.desc-box .dEsp .inp { width:130px; } .desc-box .c-just { flex:1 1 240px; } .desc-box .c-just .inp { width:100%; }
+#dNota { margin:-4px 0 12px; }
