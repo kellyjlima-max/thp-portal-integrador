@@ -1,6 +1,6 @@
 {
-  "_leia": "Desconto de cada integrador sobre o fator A. Preço = lista WEG x frete x fatorA x (1 - desconto/100) x (1 - extra/100). O integrador é reconhecido pelo id do CRM (crmId), pelo e-mail de login (emails) ou pelo domínio do e-mail (dominios). desconto null = não cadastrado (o portal usa só o fator A e avisa).",
-  "fatorA": 0.510048,
+  "_leia": "Fator A = 0,63 x 0,92 x 0,95 = 0,55062 (desconto A = 1 - 0,55062 = 44,938%). Desconto de cada integrador sobre o fator A. Preço = lista WEG x frete x fatorA x (1 - desconto/100) x (1 - extra/100). O integrador é reconhecido pelo id do CRM (crmId), pelo e-mail de login (emails) ou pelo domínio do e-mail (dominios). desconto null = não cadastrado (o portal usa só o fator A e avisa).",
+  "fatorA": 0.55062,
   "emailPedidos": "vendas@thprep.com.br",
   "integradores": [
     { "nome": "Nordeste Energia Solar", "crmId": null, "emails": ["contatonesolar@gmail.com"], "dominios": [], "desconto": 24, "extra": 0 },

@@ -18,7 +18,7 @@ Site dos integradores solares da THP Representações (WEG, PI/MA).
 
 ## Preço
 `preço = lista WEG × frete da região × fator A × (1 − desconto do integrador) × (1 − adicional)`
-- Fator A atual: 0,510048. Ex.: A+26% → 0,510048 × 0,74 = 0,377435.
+- Fator A = 0,63 × 0,92 × 0,95 = 0,55062 (desconto A = 44,938%). Ex.: A+24% → 0,55062 × 0,76 = 0,418471.
 - Descontos em `api/dados/descontos.json` (por id do CRM, e-mail ou domínio do e-mail).
 
 ## Atualização mensal da lista

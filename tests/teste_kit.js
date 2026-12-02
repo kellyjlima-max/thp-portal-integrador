@@ -71,7 +71,7 @@ t('micro Walmor: 43 módulos → 11 SIW100G M024, 2 DPS, 11 conectores, 110 m ca
   assert.strictEqual(q(r, 'MDWP-C20-2'), 1);
   assert.strictEqual(q(r, 'MDWP-C40-2'), 5);
   assert.strictEqual(r.linhas.length, 7);
-  // Fator A (0,510048) × A+26% × frete Centro-Oeste 1,075: demais equipamentos ≈ R$ 16.465,51 da proposta (lista out/26)
+  // Fator da proposta SolarEasy (0,510048 × 26%) × frete Centro-Oeste 1,075: demais ≈ R$ 16.465,51 (lista out/26)
   const p = Kit.precificar(r.linhas, 1.075, 0.510048 * 0.74);
   console.log('   demais equipamentos com a lista 11/2026:', p.demais, '(proposta com lista 10/2026: 16465.51)');
   assert.ok(Math.abs(p.demais - 16465.51) / 16465.51 < 0.005);
