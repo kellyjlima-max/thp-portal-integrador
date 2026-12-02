@@ -219,3 +219,4 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .fcf th { text-align:right; color:var(--txt3); font-weight:600; padding:2px 4px; } .fcf th:first-child { text-align:left; }
 .fcf td { padding:3px 4px; border-top:1px solid #e2e8f0; text-align:right; white-space:nowrap; } .fcf td:first-child { text-align:left; white-space:normal; }
 .fcf tr.on td { font-weight:700; color:var(--azul); }
+.grid .linha-cheia { grid-column:1 / -1; margin:-4px 0 0; }
