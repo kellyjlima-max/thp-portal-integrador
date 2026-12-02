@@ -385,6 +385,14 @@ function renderResumo() {
   $('rVMod').textContent = brl(preco.modulos);
   $('rVDem').textContent = brl(preco.demais);
   $('rTotal').textContent = brl(preco.total);
+  // Fator com frete = o multiplicador único sobre o preço de lista WEG (desconto + frete da modalidade)
+  const fcf = ULTIMO.desc.fator * ULTIMO.frete;
+  $('rFcf').textContent = fmt(fcf, 6);
+  $('rFcfDesc').textContent = `= ${fmt(fcf * 100, 2)}% da lista WEG · desconto equivalente de ${fmt((1 - fcf) * 100, 2)}%`;
+  $('rFcfTab').innerHTML = '<tr><th>Frete</th><th>Fator c/ frete</th><th>Desc. s/ lista</th></tr>' + CAT.frete.map(f => {
+    const v = ULTIMO.desc.fator * f.fator;
+    return `<tr class="${f.nome === $('pFrete').value ? 'on' : ''}"><td>${esc(f.nome.replace(/^CIF - Sem descarga - /, 'CIF · ').replace(/^FOB - .*/, 'FOB (retira em Itajaí)'))}</td><td>${fmt(v, 6)}</td><td>${fmt((1 - v) * 100, 2)}%</td></tr>`;
+  }).join('');
   $('rFator').textContent = `Fator ${fmt(ULTIMO.desc.fator, 6)} · ${ULTIMO.desc.rotulo}${ME.simulando ? ' (simulação: ' + ME.simulando + ')' : ''} · frete ×${fmt(ULTIMO.frete, 3)}`;
   const av = [...kit.avisos];
   if (kit.isopleta) av.push(`Isopleta da instalação: ${kit.isopleta} m/s.`);
@@ -515,7 +523,7 @@ function gerarFolha() {
     <div class="f-inv quebra">
       <table><thead><tr><th>Composição do investimento</th><th style="text-align:right">Valor</th></tr></thead>
         <tbody><tr><td>Módulos</td><td>${brl(preco.modulos)}</td></tr><tr><td>Demais equipamentos</td><td>${brl(preco.demais)}</td></tr></tbody></table>
-      <div class="f-total"><small>Investimento total</small><b>${brl(preco.total)}</b><span>Fator ${fmt(ULTIMO.desc.fator, 6)} · Desconto ${esc(ULTIMO.desc.rotulo)}</span></div>
+      <div class="f-total"><small>Investimento total</small><b>${brl(preco.total)}</b><span>Desconto ${esc(ULTIMO.desc.rotulo)} · fator ${fmt(ULTIMO.desc.fator, 6)}<br>Fator com frete ${fmt(ULTIMO.desc.fator * ULTIMO.frete, 6)} (${fmt(ULTIMO.desc.fator * ULTIMO.frete * 100, 2)}% da lista)</span></div>
     </div>
     <div class="quebra"><h3>Dados para faturamento e entrega (${c.pf ? 'pessoa física' : 'pessoa jurídica'})</h3>
       <div class="f-dados">${dados.map(([k, v]) => `<div><small>${esc(k)}</small><span>${esc(v)}</span></div>`).join('')}
