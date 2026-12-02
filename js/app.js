@@ -278,22 +278,56 @@ function calcular() {
 function renderComp() {
   const { linhas } = ULTIMO;
   const mod = linhas.filter(l => l.grupo === 'modulo'), dem = linhas.filter(l => l.grupo !== 'modulo');
+  const modulos = itensDe(i => i.sec === 'modulo');
+  const micros = itensDe(i => i.sec === 'inversor' && /micro/i.test(i.tipo));
+  const invs = invOpcoes();
+  const ehInv = l => st.sistema !== 'micro' && st.inversores.some(x => x.nome === l.nome) && !l.manual;
+  const ehMicro = l => st.sistema === 'micro' && l.nome === $('sMicro').value;
+  // Descrição: módulo e inversores têm o modelo trocável aqui mesmo (sincroniza com a etapa 2)
+  const desc = l => {
+    let sel = '';
+    if (l.grupo === 'modulo') sel = `<select class="sel-comp" data-tmod>${modulos.map(m => opt(m.nome, m.nome, m.nome === l.nome)).join('')}</select>`;
+    else if (ehInv(l)) sel = `<select class="sel-comp" data-tinv="${esc(l.nome)}">${invs.map(i => opt(i.nome, `${i.nome} · ${fmt(i.kw, 1)} kW`, i.nome === l.nome)).join('')}</select>`;
+    else if (ehMicro(l)) sel = `<select class="sel-comp" data-tmicro>${micros.map(i => opt(i.nome, i.nome, i.nome === l.nome)).join('')}</select>`;
+    return `${sel || esc(l.nome)}<small>${esc(l.tipo)}${l.detalhe ? ' · ' + esc(l.detalhe) : ''}${l.alterado ? ` · sugerido ${fQtd(l.sugerido)}` : ''}</small>`;
+  };
+  const qtd = l => {
+    if (l.grupo === 'modulo') return `<input type="number" min="1" step="1" value="${l.qtd}" data-tqmod>`;
+    if (ehInv(l)) return `<input type="number" min="1" step="1" value="${l.qtd}" data-tqinv="${esc(l.nome)}">`;
+    return `<input type="number" min="0" step="1" value="${l.qtd}" data-aj="${esc(l.nome)}" ${l.precoFixo ? 'disabled' : ''} title="${l.alterado ? 'Sugerido: ' + fQtd(l.sugerido) : ''}">`;
+  };
   const linha = l => `
     <tr class="${l.alterado ? 'alt' : ''} ${l.qtd <= 0 ? 'fora' : ''}">
-      <td class="q"><input type="number" min="0" step="1" value="${l.qtd}" data-aj="${esc(l.nome)}" ${l.precoFixo || l.grupo === 'modulo' ? 'disabled' : ''} title="${l.alterado ? 'Sugerido: ' + fQtd(l.sugerido) : ''}"></td>
-      <td>${esc(l.nome)}<small>${esc(l.tipo)}${l.detalhe ? ' · ' + esc(l.detalhe) : ''}${l.alterado ? ` · sugerido ${fQtd(l.sugerido)}` : ''}</small></td>
+      <td class="q">${qtd(l)}</td>
+      <td>${desc(l)}</td>
       <td>${esc(l.sap)}</td>
       <td class="v">${l.qtd > 0 ? brl(l.unit) : '–'}</td>
       <td class="v">${l.qtd > 0 ? brl(l.total) : '–'}</td>
-      <td>${l.grupo === 'modulo' || l.precoFixo || l.manual ? '' : `<button class="x" type="button" data-rm="${esc(l.nome)}" title="${l.qtd > 0 ? 'Retirar do kit' : 'Voltar ao kit'}">${l.qtd > 0 ? '✕' : '↺'}</button>`}</td>
+      <td>${l.grupo === 'modulo' || l.precoFixo || l.manual || ehInv(l) ? '' : `<button class="x" type="button" data-rm="${esc(l.nome)}" title="${l.qtd > 0 ? 'Retirar do kit' : 'Voltar ao kit'}">${l.qtd > 0 ? '✕' : '↺'}</button>`}</td>
     </tr>`;
   $('tComp').innerHTML = !linhas.length ? '<tr><td colspan="6" class="nota">Escolha o módulo e a quantidade.</td></tr>'
     : `<tr class="grupo"><td colspan="6">Módulos</td></tr>${mod.map(linha).join('')}<tr class="grupo"><td colspan="6">Demais equipamentos</td></tr>${dem.map(linha).join('')}`;
-  $('tComp').querySelectorAll('[data-aj]').forEach(i => i.onchange = () => { st.ajustes[i.dataset.aj] = Math.max(0, +i.value || 0); calcular(); });
-  $('tComp').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+  const T = q => $('tComp').querySelectorAll(q);
+  T('[data-aj]').forEach(i => i.onchange = () => { st.ajustes[i.dataset.aj] = Math.max(0, +i.value || 0); calcular(); });
+  T('[data-rm]').forEach(b => b.onclick = () => {
     const l = ULTIMO.linhas.find(x => x.nome === b.dataset.rm);
     if (l.qtd > 0) st.ajustes[l.nome] = 0; else delete st.ajustes[l.nome];
     calcular();
+  });
+  T('[data-tmod]').forEach(s => s.onchange = () => { $('sModulo').value = s.value; st.ajustes = {}; calcular(); });
+  T('[data-tqmod]').forEach(i => i.onchange = () => { $('sQtd').value = Math.max(1, Math.floor(+i.value || 1)); $('sKwp').value = ''; calcular(); });
+  T('[data-tmicro]').forEach(s => s.onchange = () => { $('sMicro').value = s.value; st.ajustes = {}; calcular(); });
+  T('[data-tinv]').forEach(s => s.onchange = () => {
+    st.inversores.forEach(x => { if (x.nome === s.dataset.tinv) x.nome = s.value; });
+    delete st.ajustes[s.dataset.tinv];
+    listaInversores(); calcular();
+  });
+  T('[data-tqinv]').forEach(i => i.onchange = () => {
+    // mesmo modelo em mais de uma linha da etapa 2: a diferença vai para a primeira
+    const iguais = st.inversores.filter(x => x.nome === i.dataset.tqinv);
+    const outros = iguais.slice(1).reduce((t, x) => t + (+x.qtd || 0), 0);
+    iguais[0].qtd = Math.max(1, Math.floor(+i.value || 1) - outros);
+    listaInversores(); calcular();
   });
   $('bRestaurar').hidden = !Object.keys(st.ajustes).length;
 }

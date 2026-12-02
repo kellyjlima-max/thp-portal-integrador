@@ -201,3 +201,4 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .btn.ms:hover { background:#f6f8fa; }
 .folha .f-top .f-esq { display:flex; align-items:center; gap:10px; }
 .folha .f-top .f-logo { width:46px; height:46px; border-radius:8px; }
+.comp .sel-comp { width:100%; max-width:420px; border:1px solid var(--borda); border-radius:8px; padding:4px 6px; font-size:13px; background:#fff; display:block; }
