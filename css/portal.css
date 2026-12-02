@@ -221,3 +221,6 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .fcf tr.on td { font-weight:700; color:var(--azul); }
 .grid .linha-cheia { grid-column:1 / -1; margin:-4px 0 0; }
 .comp tr.falta td { background:#fff8e6; color:#7a5600; font-size:12.5px; }
+.grid label.nova-linha { grid-column:1 / span 2; }
+@media (min-width:1100px) { .grid label.nova-linha { grid-column:1 / span 1; } }
+.grid label.chk { align-self:end; min-height:40px; }
