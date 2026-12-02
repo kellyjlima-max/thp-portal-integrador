@@ -265,12 +265,14 @@ function listaExtras() {
 }
 
 // ── Desconto: A (fixo) + desconto do integrador (editável) + negociação especial (% e justificativa) ──
+const ICMS_ISENTO = 0.93;
 function descontoAtual() {
   const pct = Math.max(0, parseFloat(String($('dDesc').value).replace(',', '.')) || 0);
   const esp = $('dEsp').checked;
   const extra = esp ? Math.max(0, parseFloat(String($('dEspPct').value).replace(',', '.')) || 0) : 0;
   const just = esp ? $('dEspJust').value.trim() : '';
-  const fator = ME.fatorA * (1 - pct / 100) * (1 - extra / 100);
+  // Todo kit configurado sai como gerador fotovoltaico, com isenção de ICMS: tira os 7% embutidos na lista (× 0,93)
+  const fator = ME.fatorA * (1 - pct / 100) * (1 - extra / 100) * ICMS_ISENTO;
   const rotulo = `A+${fmt(pct, pct % 1 ? 1 : 0)}%` + (extra ? ` + ${fmt(extra, extra % 1 ? 1 : 0)}% (negociação especial)` : '');
   const cadastro = ME.desconto;
   return { pct, extra, just, esp, fator, rotulo, cadastro, difere: cadastro != null && pct !== +cadastro };
@@ -434,7 +436,7 @@ function renderResumo() {
     const v = ULTIMO.desc.fator * c.fator;
     return `<tr class="${c.on ? 'on' : ''}"><td>${esc(c.nome)}</td><td>${fmt(v, 6)}</td><td>${fmt((1 - v) * 100, 2)}%</td></tr>`;
   }).join('');
-  $('rFator').textContent = `Fator ${fmt(ULTIMO.desc.fator, 6)} · ${ULTIMO.desc.rotulo}${ME.simulando ? ' (simulação: ' + ME.simulando + ')' : ''} · frete ×${fmt(ULTIMO.frete, 3)}${ULTIMO.fr.cdPe ? ' (CD Pernambuco)' : ''}`;
+  $('rFator').textContent = `Fator ${fmt(ULTIMO.desc.fator, 6)} · ${ULTIMO.desc.rotulo} · isenção ICMS ×0,93${ME.simulando ? ' (simulação: ' + ME.simulando + ')' : ''} · frete ×${fmt(ULTIMO.frete, 3)}${ULTIMO.fr.cdPe ? ' (CD Pernambuco)' : ''}`;
   const av = [...kit.avisos];
   if (kit.isopleta) av.push(`Isopleta da instalação: ${kit.isopleta} m/s.`);
   $('rAvisos').innerHTML = av.map(a => `<div class="${/^Isopleta|^A quantidade|^A montagem/.test(a) ? 'inf' : ''}">${esc(a)}</div>`).join('');
@@ -533,6 +535,7 @@ function gerarFolha() {
     ['Entrega', c.entrega === 'integrador' ? 'No endereço do integrador (combinar com a transportadora)' : 'No endereço do cliente'],
     ['Zona rural', c.rural ? 'Sim — estrada de chão' : 'Não'],
     ['Condição de pagamento', cond],
+    ['ICMS', 'Isento (gerador fotovoltaico) — lista × 0,93'],
     ['Desconto', ULTIMO.desc.rotulo.replace(/ \+ .*$/, '') + (ULTIMO.desc.difere ? ` (cadastro: A+${fmt(ULTIMO.desc.cadastro, 1)}%)` : '')],
   ]);
   if (ULTIMO.desc.esp && ULTIMO.desc.extra) dados.push(['Negociação especial', `${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}`]);
@@ -564,7 +567,7 @@ function gerarFolha() {
     <div class="f-inv quebra">
       <table><thead><tr><th>Composição do investimento</th><th style="text-align:right">Valor</th></tr></thead>
         <tbody><tr><td>Módulos</td><td>${brl(preco.modulos)}</td></tr><tr><td>Demais equipamentos</td><td>${brl(preco.demais)}</td></tr></tbody></table>
-      <div class="f-total"><small>Investimento total</small><b>${brl(preco.total)}</b><span>Desconto ${esc(ULTIMO.desc.rotulo)} · fator ${fmt(ULTIMO.desc.fator, 6)}<br>Fator com frete ${fmt(ULTIMO.desc.fator * ULTIMO.frete, 6)} (${fmt(ULTIMO.desc.fator * ULTIMO.frete * 100, 2)}% da lista)</span></div>
+      <div class="f-total"><small>Investimento total</small><b>${brl(preco.total)}</b><span>Desconto ${esc(ULTIMO.desc.rotulo)} · isenção de ICMS 7% · fator ${fmt(ULTIMO.desc.fator, 6)}<br>Fator com frete ${fmt(ULTIMO.desc.fator * ULTIMO.frete, 6)} (${fmt(ULTIMO.desc.fator * ULTIMO.frete * 100, 2)}% da lista)</span></div>
     </div>
     <div class="quebra"><h3>Dados para faturamento e entrega (${c.pf ? 'pessoa física' : 'pessoa jurídica'})</h3>
       <div class="f-dados">${dados.map(([k, v]) => `<div><small>${esc(k)}</small><span>${esc(v)}</span></div>`).join('')}

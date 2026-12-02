@@ -17,8 +17,9 @@ Site dos integradores solares da THP Representações (WEG, PI/MA).
 | `tests/teste_kit.js` | confere a montagem contra os exemplos da planilha WEG |
 
 ## Preço
-`preço = lista WEG × frete da região × fator A × (1 − desconto do integrador) × (1 − adicional)`
-- Fator A = 0,63 × 0,92 × 0,95 = 0,55062 (desconto A = 44,938%). Ex.: A+24% → 0,55062 × 0,76 = 0,418471.
+`preço = lista WEG × frete × fator A × (1 − desconto do integrador) × (1 − negociação especial) × 0,93 (isenção de ICMS 7% do gerador fotovoltaico)`
+- Fator A = 0,63 × 0,92 × 0,95 = 0,55062 (desconto A = 44,938%). Ex.: A+24%, CD Pernambuco: 0,55062 × 0,76 × 0,93 × 1,065 = 0,414475.
+- Frete CIF Nordeste: 6,5% quando o kit tem item [CD Nordeste] (faturamento CD Pernambuco); 8,5% saindo de Itajaí.
 - Descontos em `api/dados/descontos.json` (por id do CRM, e-mail ou domínio do e-mail).
 
 ## Atualização mensal da lista
