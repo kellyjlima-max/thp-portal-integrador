@@ -37,7 +37,7 @@ const UFS_REGIAO = {
   'Centro Oeste': ['DF', 'GO', 'MS', 'MT'], Sudeste: ['ES', 'MG', 'RJ', 'SP'], Sul: ['PR', 'RS', 'SC'],
 };
 const st = {
-  sistema: 'string', inversores: [{ nome: '', qtd: 1 }], baterias: [], extras: [], ajustes: {},
+  sistema: 'string', inversores: [{ nome: '', qtd: 1 }], baterias: [], extras: [], ajustes: {}, arranjos: [],
 };
 const RASCUNHO = 'thp_portal_rascunho_v1';
 
@@ -136,7 +136,8 @@ function montarFormulario() {
   $('bAddInv').onclick = () => { st.inversores.push({ nome: '', qtd: 1 }); listaInversores(); calcular(); };
   $('bAddBat').onclick = () => { st.baterias.push({ nome: '', qtd: 1 }); listaBaterias(); calcular(); };
   ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas'].forEach(id => $(id).oninput = () => { estruturaUi(); calcular(); });
-  ['soMesas', 'soModMesa', 'soLinhas', 'soOrient', 'soTerreno', 'soSolo', 'soSpt', 'soDist', 'soObs'].forEach(id => $(id).addEventListener('input', () => { $(id).classList.remove('erro'); soloConf(); salvarRascunho(); }));
+  $('soObs').addEventListener('input', salvarRascunho);
+  $('bAddArr').onclick = () => { st.arranjos.push({ mesas: '', mod: '' }); listaArranjos(); };
   ['dDesc', 'dEspPct', 'dEspJust'].forEach(id => $(id).oninput = () => { $(id).classList.remove('erro'); descontoUi(); calcular(); });
   $('dEsp').onchange = () => { descontoUi(); calcular(); };
   descontoPadrao();
@@ -283,24 +284,40 @@ function estruturaUi() {
   document.querySelectorAll('.eMetal').forEach(x => x.hidden = !(t === 'metalico' && st.sistema !== 'micro'));
   document.querySelectorAll('.eCarport').forEach(x => x.hidden = t !== 'carport');
   document.querySelectorAll('.eSolo').forEach(x => x.hidden = t !== 'solo');
-  soloConf();
+  if (t === 'solo') listaArranjos();
   $('eNota').textContent = t === 'fibrocimento' ? 'Região do telhado = onde os módulos ficam no telhado (padrão: H ou I, área central).'
     : t === 'carport' ? 'Carport GSFW-40 V2: cada 2 vagas = 15 módulos; compatível só com módulos de 2,701 m².'
     : t === 'solo' ? 'Estrutura fixa de solo dimensionada pela isopleta (vento) da cidade da instalação, como na planilha WEG.' : '';
   if (['ceramico', 'fibrocimento'].includes(t)) $('eNota').textContent += ' O kit é escolhido pela isopleta (vento) da cidade da instalação e pela largura do módulo, como na planilha WEG.';
 }
-// Layout da estrutura de solo (vai para a folha do pedido e é usado no configurador WEG)
+// Estrutura de solo: arranjos "Número de Mesas × Número de Módulos por Mesa", iguais aos do configurador WEG
+function listaArranjos() {
+  if (!st.arranjos || !st.arranjos.length) st.arranjos = [{ mesas: '', mod: '' }];
+  $('soArranjos').innerHTML = st.arranjos.map((x, k) => `
+    <div class="arr-linha">
+      <label>Número de mesas *<input class="inp" type="number" min="1" step="1" value="${esc(x.mesas)}" data-arm="${k}" placeholder="ex.: 2"></label>
+      <span>×</span>
+      <label>Número de módulos por mesa *<input class="inp" type="number" min="1" step="1" value="${esc(x.mod)}" data-arq="${k}" placeholder="ex.: 20"></label>
+      <span class="arr-tot">${(+x.mesas || 0) * (+x.mod || 0) || ''}${(+x.mesas && +x.mod) ? ' módulos' : ''}</span>
+      ${st.arranjos.length > 1 ? `<button class="x" type="button" data-arx="${k}" title="Remover arranjo">✕</button>` : ''}
+    </div>`).join('') + '<p class="nota" id="soConf"></p>';
+  const upd = () => { soloConf(); salvarRascunho(); };
+  $('soArranjos').querySelectorAll('[data-arm]').forEach(i => i.oninput = () => { st.arranjos[i.dataset.arm].mesas = i.value; i.classList.remove('erro'); tot(i); upd(); });
+  $('soArranjos').querySelectorAll('[data-arq]').forEach(i => i.oninput = () => { st.arranjos[i.dataset.arq].mod = i.value; i.classList.remove('erro'); tot(i); upd(); });
+  $('soArranjos').querySelectorAll('[data-arx]').forEach(b => b.onclick = () => { st.arranjos.splice(+b.dataset.arx, 1); listaArranjos(); upd(); });
+  function tot(i) { const k = i.dataset.arm ?? i.dataset.arq, x = st.arranjos[k], t = (+x.mesas || 0) * (+x.mod || 0); i.closest('.arr-linha').querySelector('.arr-tot').textContent = t ? t + ' módulos' : ''; }
+  soloConf();
+}
 function soloLayout() {
-  const v = id => $(id).value.trim();
-  return { mesas: +v('soMesas') || 0, modMesa: +v('soModMesa') || 0, linhas: v('soLinhas'), orient: v('soOrient'),
-           terreno: v('soTerreno'), solo: v('soSolo'), spt: v('soSpt'), dist: v('soDist'), obs: v('soObs') };
+  const arr = (st.arranjos || []).map(x => ({ mesas: +x.mesas || 0, mod: +x.mod || 0 })).filter(x => x.mesas || x.mod);
+  return { arr, total: arr.reduce((t, x) => t + x.mesas * x.mod, 0), obs: $('soObs').value.trim() };
 }
 function soloConf() {
   if (!$('soConf') || $('eTipo').value !== 'solo') return;
-  const l = soloLayout(), n = +$('sQtd').value || 0, tot = l.mesas * l.modMesa;
-  $('soConf').textContent = !l.mesas || !l.modMesa ? `Informe as mesas e os módulos por mesa (o kit tem ${n} módulos).`
-    : tot === n ? `✓ ${l.mesas} mesa(s) × ${l.modMesa} módulos = ${tot} módulos (${l.linhas} linha(s) em ${l.orient.toLowerCase()}).`
-    : `⚠ ${l.mesas} mesa(s) × ${l.modMesa} módulos = ${tot}, mas o kit tem ${n} módulos.`;
+  const l = soloLayout(), n = +$('sQtd').value || 0;
+  $('soConf').textContent = !l.arr.length ? `Informe o número de mesas e de módulos por mesa (o kit tem ${n} módulos).`
+    : l.total === n ? `✓ Arranjos somam ${l.total} módulos, igual ao kit.`
+    : `⚠ Arranjos somam ${l.total} módulos, mas o kit tem ${n}.`;
 }
 function addExtra() {
   const v = $('xBusca').value.trim();
@@ -569,9 +586,12 @@ function validar() {
   if ($('pCond').value === 'OUTRA' && !$('pObs').value.trim()) erros.push('Descreva a condição de pagamento nas observações.');
   if ($('eTipo').value === 'solo') {
     const l = soloLayout(), n = +$('sQtd').value || 0;
-    if (!l.mesas) { $('soMesas').classList.add('erro'); erros.push('Estrutura de solo: informe o número de mesas.'); }
-    if (!l.modMesa) { $('soModMesa').classList.add('erro'); erros.push('Estrutura de solo: informe os módulos por mesa.'); }
-    if (l.mesas && l.modMesa && l.mesas * l.modMesa !== n) { $('soModMesa').classList.add('erro'); erros.push(`Estrutura de solo: ${l.mesas} mesa(s) × ${l.modMesa} módulos = ${l.mesas * l.modMesa}, diferente dos ${n} módulos do kit.`); }
+    (st.arranjos || []).forEach((x, k) => {
+      if (!(+x.mesas > 0)) $('soArranjos').querySelector(`[data-arm="${k}"]`)?.classList.add('erro');
+      if (!(+x.mod > 0)) $('soArranjos').querySelector(`[data-arq="${k}"]`)?.classList.add('erro');
+    });
+    if (!l.arr.length || (st.arranjos || []).some(x => !(+x.mesas > 0) || !(+x.mod > 0))) erros.push('Estrutura de solo: informe o número de mesas e de módulos por mesa de cada arranjo.');
+    else if (l.total !== n) erros.push(`Estrutura de solo: os arranjos somam ${l.total} módulos, diferente dos ${n} módulos do kit.`);
   }
   if ($('dEsp').checked) {
     if (!(parseFloat(String($('dEspPct').value).replace(',', '.')) > 0)) { $('dEspPct').classList.add('erro'); erros.push('Negociação especial: informe o percentual.'); }
@@ -686,9 +706,7 @@ function layoutHtml(cfg, linhas) {
     if (t === 'fibrocimento') itens.push(['Fixação / região', `${esc(cfg.estrutura.fixacao)} · ${cfg.estrutura.regiao === 'FGJ' ? 'Região H, I, F, G ou J' : 'Região H ou I'}`]);
   } else if (t === 'solo') {
     const l = soloLayout();
-    itens.push(['Mesas', `${l.mesas} mesa(s) × ${l.modMesa} módulos · ${esc(l.linhas)} linha(s) em ${esc(l.orient.toLowerCase())}`]);
-    itens.push(['Terreno / solo', `${esc(l.terreno)} · ${esc(l.solo)} · ensaio SPT: ${esc(l.spt.toLowerCase())}`]);
-    if (l.dist) itens.push(['Distância até o inversor', `${esc(l.dist)} m`]);
+    l.arr.forEach((x, k) => itens.push([`Arranjo ${l.arr.length > 1 ? k + 1 : ''}`.trim(), `${x.mesas} mesa(s) × ${x.mod} módulos por mesa = ${x.mesas * x.mod} módulos`]));
     if (l.obs) itens.push(['Observações do layout', esc(l.obs)]);
   } else if (t === 'carport') {
     const pr = linhas.find(l => /Principal/.test(l.nome)), co = linhas.find(l => /Complementar/.test(l.nome));
@@ -696,7 +714,7 @@ function layoutHtml(cfg, linhas) {
     itens.push(['Carport', `${fQtd(fil)} fileira(s) × ${fQtd(vagas)} vagas · 15 módulos a cada 2 vagas`]);
   }
   if (!itens.length) return '';
-  return `<h3>Layout da estrutura</h3><div class="f-dados">${itens.map(([k, v]) => `<div class="${k === 'Arranjo' || k === 'Observações do layout' ? 'f-obs' : ''}"><small>${k}</small><span>${v}</span></div>`).join('')}</div>`;
+  return `<h3>Layout da estrutura</h3><div class="f-dados">${itens.map(([k, v]) => `<div class="${/^Arranjo|^Observações/.test(k) ? 'f-obs' : ''}"><small>${k}</small><span>${v}</span></div>`).join('')}</div>`;
 }
 
 function abrirEmail() {
@@ -729,7 +747,7 @@ function salvarRascunho() {
       est: ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas'].map(id => $(id).value),
       frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value,
       desc: [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value],
-      solo: ['soMesas', 'soModMesa', 'soLinhas', 'soOrient', 'soTerreno', 'soSolo', 'soSpt', 'soDist', 'soObs'].map(id => $(id).value),
+      soloObs: $('soObs').value,
     }));
   } catch (e) { /* sem armazenamento: segue sem rascunho */ }
 }
@@ -756,7 +774,7 @@ function restaurarRascunho() {
   if (CAT.frete.some(f => f.nome === r.frete) || r.frete === FRETE_CD_PE_NOME) $('pFrete').value = r.frete;
   if (r.cond) $('pCond').value = r.cond;
   $('pObs').value = r.obs || '';
-  if (r.solo) ['soMesas', 'soModMesa', 'soLinhas', 'soOrient', 'soTerreno', 'soSolo', 'soSpt', 'soDist', 'soObs'].forEach((id, k) => { if (r.solo[k] != null) $(id).value = r.solo[k]; });
+  $('soObs').value = r.soloObs || '';
   if (r.desc) { [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value] = r.desc; descontoUi(); }
   listaExtras();
 }
