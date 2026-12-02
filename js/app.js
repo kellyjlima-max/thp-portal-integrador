@@ -268,11 +268,12 @@ function descontoAtual() {
   const cadastro = ME.desconto;
   return { pct, extra, just, esp, fator, rotulo, cadastro, difere: cadastro != null && pct !== +cadastro };
 }
+const DESCONTO_INICIAL = 24;   // todo pedido começa em A+24%; o integrador ajusta se tiver outra condição
 function descontoPadrao() {
-  $('dDesc').value = ME.desconto != null ? ME.desconto : 0;
-  $('dEsp').checked = !!ME.extra;
-  $('dEspPct').value = ME.extra || '';
-  $('dEspJust').value = ME.extra ? 'Desconto adicional acordado com a THP' : '';
+  $('dDesc').value = DESCONTO_INICIAL;
+  $('dEsp').checked = false;
+  $('dEspPct').value = '';
+  $('dEspJust').value = '';
   descontoUi();
 }
 function descontoUi() {
