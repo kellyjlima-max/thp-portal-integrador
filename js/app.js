@@ -243,7 +243,7 @@ function estruturaUi() {
   document.querySelectorAll('.eFibro').forEach(x => x.hidden = t !== 'fibrocimento');
   document.querySelectorAll('.eMetal').forEach(x => x.hidden = !(t === 'metalico' && st.sistema !== 'micro'));
   document.querySelectorAll('.eCarport').forEach(x => x.hidden = t !== 'carport');
-  $('eNota').textContent = t === 'fibrocimento' ? 'Região do telhado conforme o mapa de regiões de instalação da WEG (H ou I; ou H, I, F, G ou J).'
+  $('eNota').textContent = t === 'fibrocimento' ? 'Região do telhado = onde os módulos ficam no telhado (padrão: H ou I, área central).'
     : t === 'carport' ? 'Carport GSFW-40 V2: cada 2 vagas = 15 módulos; compatível só com módulos de 2,701 m².'
     : t === 'solo' ? 'Estrutura fixa de solo dimensionada pela isopleta (vento) da cidade da instalação, como na planilha WEG.' : '';
   if (['ceramico', 'fibrocimento'].includes(t)) $('eNota').textContent += ' O kit é escolhido pela isopleta (vento) da cidade da instalação e pela largura do módulo, como na planilha WEG.';

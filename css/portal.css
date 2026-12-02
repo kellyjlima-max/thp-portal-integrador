@@ -224,3 +224,5 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .grid label.nova-linha { grid-column:1 / span 2; }
 @media (min-width:1100px) { .grid label.nova-linha { grid-column:1 / span 1; } }
 .grid label.chk { align-self:end; min-height:40px; }
+.legenda { margin-top:8px; font-size:12px; } .legenda summary { cursor:pointer; color:var(--azul); font-weight:600; }
+.legenda-img { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; } .legenda-img img { width:calc(50% - 5px); min-width:240px; border:1px solid var(--borda); border-radius:8px; }
