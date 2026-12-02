@@ -146,6 +146,8 @@ function montarFormulario() {
   $('bNovo').onclick = () => { if (confirm('Limpar todos os campos deste pedido?')) { try { localStorage.removeItem(RASCUNHO); } catch (e) {} location.reload(); } };
   document.querySelectorAll('#cCliente [data-c], #pObs').forEach(el => el.addEventListener('input', () => { el.classList.remove('erro'); salvarRascunho(); }));
 
+  // Padrão: Teresina - PI (o rascunho do integrador, se houver, prevalece)
+  $('cUf').value = 'PI'; cidadesUf('PI', 'dlCidades'); $('cCidade').value = 'TERESINA';
   sistemaUi();            // cria as opções de estrutura antes de restaurar o rascunho
   restaurarRascunho();
   tipoCliente(); sistemaUi(); estruturaUi(); condNota();
@@ -647,7 +649,11 @@ function restaurarRascunho() {
   try { r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); } catch (e) { r = null; }
   if (!r) return;
   document.querySelector(`input[name=tipoCli][value=${r.tipoCli}]`).checked = true;
-  Object.entries(r.campos || {}).forEach(([k, v]) => { const el = campo(k); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
+  Object.entries(r.campos || {}).forEach(([k, v]) => {
+    const el = campo(k); if (!el) return;
+    if ((k === 'uf' || k === 'cidade') && !v) return;   // rascunho sem local mantém Teresina - PI
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  });
   if (r.campos?.uf) cidadesUf(r.campos.uf, 'dlCidades');
   if (r.campos?.ufInst) cidadesUf(r.campos.ufInst, 'dlCidadesInst');
   document.querySelectorAll('.loc2').forEach(x => x.hidden = !$('cOutroLocal').checked);
