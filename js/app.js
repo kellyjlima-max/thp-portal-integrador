@@ -399,7 +399,9 @@ function renderComp() {
       <td>${l.grupo === 'modulo' || l.precoFixo || l.manual || ehInv(l) ? '' : `<button class="x" type="button" data-rm="${esc(l.nome)}" title="${l.qtd > 0 ? 'Retirar do kit' : 'Voltar ao kit'}">${l.qtd > 0 ? '✕' : '↺'}</button>`}</td>
     </tr>`;
   $('tComp').innerHTML = !linhas.length ? '<tr><td colspan="6" class="nota">Escolha o módulo e a quantidade.</td></tr>'
-    : `<tr class="grupo"><td colspan="6">Módulos</td></tr>${mod.map(linha).join('')}<tr class="grupo"><td colspan="6">Demais equipamentos</td></tr>${dem.map(linha).join('')}`;
+    : `<tr class="grupo"><td colspan="6">Módulos</td></tr>${mod.map(linha).join('')}<tr class="grupo"><td colspan="6">Demais equipamentos</td></tr>${dem.map(linha).join('')}`
+      + (ULTIMO.kit.avisos.some(a => /^Informe a cidade/.test(a))
+        ? `<tr class="falta"><td></td><td colspan="5">⚠ <b>${esc(Kit.ESTRUTURAS[$('eTipo').value] || 'Estrutura')}</b>: escolha a UF e a cidade da instalação (etapa 1). O kit de estrutura é definido pela isopleta (vento) da cidade.</td></tr>` : '');
   const T = q => $('tComp').querySelectorAll(q);
   T('[data-aj]').forEach(i => i.onchange = () => { st.ajustes[i.dataset.aj] = Math.max(0, +i.value || 0); calcular(); });
   T('[data-rm]').forEach(b => b.onclick = () => {
