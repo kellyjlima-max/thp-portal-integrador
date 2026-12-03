@@ -188,15 +188,13 @@ async function consultarCep() {
     CEP_INFO = { cep: d, ok: true, uf: j.uf, cidade };
     $('cUf').value = j.uf; cidadesUf(j.uf, 'cCidade');
     if ([...$('cCidade').options].some(o => o.value === cidade)) $('cCidade').value = cidade;
-    // Troca rua e bairro pelos do CEP e mantém o número que o integrador já digitou
-    const end = campo('endereco');
+    // Rua e bairro vêm do CEP; o número fica com o integrador
     if (j.logradouro) {
-      const pt = end.value.split(',').map(x => x.trim());
-      const num = pt.length >= 3 ? pt[1] : (pt.length === 2 && /^\d|^s\/?n$/i.test(pt[1]) ? pt[1] : '');
-      end.value = `${j.logradouro}, ${num}, ${j.bairro || ''}`;
-      end.classList.remove('erro');
+      $('cRua').value = j.logradouro; $('cBairro').value = j.bairro || '';
+      ['cRua', 'cBairro'].forEach(id => $(id).classList.remove('erro'));
+      if (!$('cNum').value.trim()) $('cNum').focus();
     } else if (cidadeAntes !== cidade || ufAntes !== j.uf) {
-      end.value = '';   // CEP geral de outra cidade: o endereço antigo não vale mais
+      $('cRua').value = ''; $('cBairro').value = '';   // CEP geral de outra cidade: o endereço antigo não vale mais
     }
     $('cepMsg').textContent = `✓ ${j.logradouro ? j.logradouro + ' · ' : ''}${j.bairro ? j.bairro + ' · ' : ''}${j.localidade} - ${j.uf}${j.logradouro ? '' : ' (CEP geral da cidade: digite rua, número e bairro)'}`; $('cepMsg').className = 'cep-msg bom';
     freteAuto(); calcular(); salvarRascunho();
@@ -557,7 +555,8 @@ function cliente() {
   const v = k => { const el = campo(k); return el.type === 'checkbox' ? el.checked : el.value.trim(); };
   const pf = document.querySelector('input[name=tipoCli]:checked').value === 'PF';
   return { pf, razao: v('razao'), cnpj: v('cnpj'), ie: v('ie'), contribuinte: v('contribuinte'), nome: v('nome'), cpf: v('cpf'),
-    nascimento: v('nascimento'), endereco: v('endereco'), cep: v('cep'), uf: v('uf'), cidade: semAcento(v('cidade')).toUpperCase(),
+    nascimento: v('nascimento'), rua: v('rua'), numero: v('numero'), bairro: v('bairro'),
+    endereco: [v('rua'), v('numero'), v('bairro')].filter(Boolean).join(', '), cep: v('cep'), uf: v('uf'), cidade: semAcento(v('cidade')).toUpperCase(),
     maps: v('maps'), email: v('email'), emailXml: v('emailXml'), telefone: v('telefone'), entrega: v('entrega'), rural: v('rural'),
     outroLocal: v('outroLocal'), ufInst: v('ufInst'), cidadeInst: semAcento(v('cidadeInst')).toUpperCase() };
 }
@@ -575,8 +574,9 @@ function validar() {
     if (!cnpjOk(c.cnpj)) falta('cnpj', 'CNPJ inválido.');
     if (!c.contribuinte) falta('contribuinte', 'Informe se o cliente é contribuinte de ICMS.');
   }
-  { const pt = c.endereco.split(',').map(x => x.trim());
-    if (pt.length < 3 || !pt[0] || !pt[1] || !pt[2]) falta('endereco', 'Endereço no formato "Rua, número, bairro" (sem número, use S/N).'); }
+  if (!c.rua) falta('rua', 'Rua / logradouro do endereço.');
+  if (!c.numero) falta('numero', 'Número do endereço (sem número, use S/N).');
+  if (!c.bairro) falta('bairro', 'Bairro do endereço.');
   if (!/^\d{5}-?\d{3}$/.test(c.cep)) falta('cep', 'CEP no formato 00000-000.');
   else if (CEP_INFO && CEP_INFO.cep === digitos(c.cep) && CEP_INFO.ok === false) falta('cep', 'CEP não encontrado na base dos Correios.');
   else if (!CEP_INFO || CEP_INFO.cep !== digitos(c.cep)) falta('cep', 'Aguarde a consulta do CEP nos Correios (saia do campo CEP).');
