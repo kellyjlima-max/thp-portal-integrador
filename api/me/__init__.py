@@ -22,7 +22,7 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
     como = req.params.get("como")
     simulacoes = []
     if thp:
-        simulacoes = [{"chave": str(i), "nome": x["nome"]} for i, x in enumerate(cfg.get("integradores", []))]
+        simulacoes = [{"chave": str(i), "nome": x["nome"]} for i, x in enumerate(cfg.get("integradores", [])) if x.get("simular")]
         if como not in (None, "") and como.isdigit() and int(como) < len(cfg["integradores"]):
             d = cfg["integradores"][int(como)]
             return resposta({"id": p["id"], "nome": p["nome"], "email": p["email"], "thp": True, "ms": bool(p.get("ms")), "simulacoes": simulacoes,

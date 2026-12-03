@@ -1,16 +1,116 @@
 {
-  "_leia": "Fonte: planilha 'Descontos Clientes Solar PI - MA - 2025'. Fator A s/ ICMS = 0,63 x 0,92 x 0,95 x 0,93 = 0,5120766. Fator do integrador = A s/ ICMS x (1 - desconto) x 1,000039 (ajuste da planilha); o portal aplica o frete por cima (CD Pernambuco 1,065; Itajaí/CD JGS 1,085). O integrador é reconhecido pelo id do CRM (crmId), pelo e-mail de login (emails) ou pelo domínio do e-mail (dominios); quem não for reconhecido usa 'padrao'. 'obs' só aparece para a equipe THP.",
+  "_leia": "Fonte: planilha 'Descontos Clientes Solar PI - MA - 2025'. Fator A s/ ICMS = 0,63 x 0,92 x 0,95 x 0,93 = 0,5120766. Fator do integrador = A s/ ICMS x (1 - desconto) x 1,000039 (ajuste da planilha); o portal aplica o frete por cima (CD Pernambuco 1,065; Itajaí/CD JGS 1,085). O integrador é reconhecido pelo id do CRM (crmId), pelo e-mail de login (emails) ou pelo domínio do e-mail (dominios); quem não for reconhecido usa 'padrao'. 'obs' só aparece para a equipe THP. 'simular': true = aparece na lista 'Simular desconto de' da equipe THP.",
   "fatorA": 0.55062,
   "emailPedidos": "vendas@thprep.com.br",
-  "padrao": { "nome": "Multimarcas ocasionais", "desconto": 16, "extra": 0 },
+  "padrao": {
+    "nome": "Multimarcas ocasionais",
+    "desconto": 16,
+    "extra": 0
+  },
   "integradores": [
-    { "nome": "Estação Solar", "cidade": "Teresina/PI", "crmId": null, "emails": [], "dominios": ["estacaosolar.eco.br"], "desconto": 24, "extra": 0, "exclusividade": true, "obs": "A+20 para pedidos acima de 1MM" },
-    { "nome": "Cruze Energia", "cidade": "Teresina/PI", "crmId": null, "emails": [], "dominios": ["energiacruze.com"], "desconto": 24, "extra": 0, "exclusividade": true, "obs": "Apresentado fator A+20" },
-    { "nome": "Maxtel Solar", "cidade": "Balsas/MA", "crmId": null, "emails": [], "dominios": [], "desconto": 22, "extra": 0, "exclusividade": false, "obs": "Apresentado fator A+18" },
-    { "nome": "Cruze Agro / Eletro Omega", "cidade": "Balsas/MA", "crmId": null, "emails": [], "dominios": [], "desconto": 18, "extra": 0, "exclusividade": true, "obs": "Apresentado fator A+18" },
-    { "nome": "Nordeste Energia Solar", "cidade": "Parnaíba/PI", "crmId": null, "emails": ["contatonesolar@gmail.com"], "dominios": [], "desconto": 24, "extra": 0, "exclusividade": true, "obs": "Apresentado fator A+16" },
-    { "nome": "ADF Engenharia", "cidade": "Teresina/PI", "crmId": null, "emails": [], "dominios": [], "desconto": 16, "extra": 0, "exclusividade": false, "obs": "" },
-    { "nome": "DIN Energia", "cidade": "", "crmId": null, "emails": [], "dominios": [], "desconto": 25, "extra": 0, "exclusividade": false, "obs": "Via ErnaniFF (fora da planilha de descontos)" },
-    { "nome": "THP Representações (teste)", "cidade": "Teresina/PI", "crmId": 1295, "emails": [], "dominios": ["thprep.com.br"], "desconto": 24, "extra": 0, "exclusividade": false, "obs": "" }
+    {
+      "nome": "Estação Solar",
+      "cidade": "Teresina/PI",
+      "crmId": null,
+      "emails": [],
+      "dominios": [
+        "estacaosolar.eco.br"
+      ],
+      "desconto": 24,
+      "extra": 0,
+      "exclusividade": true,
+      "obs": "A+20 para pedidos acima de 1MM",
+      "simular": true
+    },
+    {
+      "nome": "Nordeste Energia Solar",
+      "cidade": "Parnaíba/PI",
+      "crmId": null,
+      "emails": [
+        "contatonesolar@gmail.com"
+      ],
+      "dominios": [],
+      "desconto": 24,
+      "extra": 0,
+      "exclusividade": true,
+      "obs": "Apresentado fator A+16",
+      "simular": true
+    },
+    {
+      "nome": "Cruze Energia",
+      "cidade": "Teresina/PI",
+      "crmId": null,
+      "emails": [],
+      "dominios": [
+        "energiacruze.com"
+      ],
+      "desconto": 24,
+      "extra": 0,
+      "exclusividade": true,
+      "obs": "Apresentado fator A+20",
+      "simular": true
+    },
+    {
+      "nome": "THP Representações (teste)",
+      "cidade": "Teresina/PI",
+      "crmId": 1295,
+      "emails": [],
+      "dominios": [
+        "thprep.com.br"
+      ],
+      "desconto": 24,
+      "extra": 0,
+      "exclusividade": false,
+      "obs": "",
+      "simular": true
+    },
+    {
+      "nome": "Maxtel Solar",
+      "cidade": "Balsas/MA",
+      "crmId": null,
+      "emails": [],
+      "dominios": [],
+      "desconto": 22,
+      "extra": 0,
+      "exclusividade": false,
+      "obs": "Apresentado fator A+18",
+      "simular": false
+    },
+    {
+      "nome": "Cruze Agro / Eletro Omega",
+      "cidade": "Balsas/MA",
+      "crmId": null,
+      "emails": [],
+      "dominios": [],
+      "desconto": 18,
+      "extra": 0,
+      "exclusividade": true,
+      "obs": "Apresentado fator A+18",
+      "simular": false
+    },
+    {
+      "nome": "ADF Engenharia",
+      "cidade": "Teresina/PI",
+      "crmId": null,
+      "emails": [],
+      "dominios": [],
+      "desconto": 16,
+      "extra": 0,
+      "exclusividade": false,
+      "obs": "",
+      "simular": false
+    },
+    {
+      "nome": "DIN Energia",
+      "cidade": "",
+      "crmId": null,
+      "emails": [],
+      "dominios": [],
+      "desconto": 25,
+      "extra": 0,
+      "exclusividade": false,
+      "obs": "Via ErnaniFF (fora da planilha de descontos)",
+      "simular": false
+    }
   ]
 }
