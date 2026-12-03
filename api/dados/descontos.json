@@ -51,6 +51,18 @@
       "simular": true
     },
     {
+      "nome": "Cardoso",
+      "cidade": "",
+      "crmId": null,
+      "emails": [],
+      "dominios": [],
+      "desconto": null,
+      "extra": 0,
+      "exclusividade": false,
+      "obs": "Desconto não está na planilha de descontos — confirmar",
+      "simular": true
+    },
+    {
       "nome": "THP Representações (teste)",
       "cidade": "Teresina/PI",
       "crmId": 1295,
