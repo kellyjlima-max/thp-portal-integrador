@@ -31,7 +31,7 @@ async function api(url, opts = {}) {
 }
 
 // ── Estado ──
-let CAT = null, ME = null;
+let CAT = null, ME = null, LISTAS = [];
 const UFS_REGIAO = {
   Norte: ['AC', 'AM', 'AP', 'PA', 'RO', 'RR', 'TO'], Nordeste: ['AL', 'BA', 'CE', 'MA', 'PB', 'PE', 'PI', 'RN', 'SE'],
   'Centro Oeste': ['DF', 'GO', 'MS', 'MT'], Sudeste: ['ES', 'MG', 'RJ', 'SP'], Sul: ['PR', 'RS', 'SC'],
@@ -76,7 +76,12 @@ async function iniciar() {
     $('simula').onchange = async e => { ME = await api('/api/me' + (e.target.value ? '?como=' + e.target.value : '')); if (CAT) descontoPadrao(); calcular(); };
   }
   if (!CAT) {
-    try { CAT = await api('/api/catalogo'); } catch (e) { if (e.message !== 'login') alert('Não foi possível carregar a lista de preços: ' + e.message); return; }
+    try {
+      LISTAS = (await api('/api/listas')).listas || [];
+      let pref = ''; try { pref = (JSON.parse(localStorage.getItem(RASCUNHO) || '{}') || {}).lista || ''; } catch (e) { /* sem rascunho */ }
+      const id = LISTAS.some(l => l.id === pref) ? pref : (LISTAS[0] || {}).id;
+      CAT = await api('/api/catalogo' + (id ? '?lista=' + encodeURIComponent(id) : ''));
+    } catch (e) { if (e.message !== 'login') alert('Não foi possível carregar a lista de preços: ' + e.message); return; }
     montarFormulario();
   }
   calcular();
@@ -103,9 +108,8 @@ function montarFormulario() {
   const ufs = Object.keys(CAT.ufs).sort();
   const ufOpts = '<option value="">—</option>' + ufs.map(u => opt(u, `${u} - ${CAT.ufs[u]}`)).join('');
   $('cUf').innerHTML = ufOpts; $('cUfInst').innerHTML = ufOpts;
-  $('rLista').innerHTML = `Tabela vigente: <b>${esc(CAT.lista)}</b>`;
-  $('sModulo').innerHTML = itensDe(i => i.sec === 'modulo').map(m => opt(m.nome, `${m.nome} · SAP ${m.sap}`)).join('');
-  $('sMicro').innerHTML = itensDe(i => i.sec === 'inversor' && /micro/i.test(i.tipo)).map(m => opt(m.nome, `${m.nome} · ${fmt(m.kw, 1)} kW · ${m.entradas} módulos`)).join('');
+  listaUi();
+  opcoesDaLista();
   $('sMicro').value = Kit.MICRO_M024;
   // Nordeste aparece em duas opções: de Itajaí (lista WEG, 8,5%) e faturado pelo CD Pernambuco (6,5%)
   $('pFrete').innerHTML = CAT.frete.map(f => {
@@ -116,9 +120,6 @@ function montarFormulario() {
   }).join('');
   { const ne = CAT.frete.find(f => ehNordesteCif(f.nome)); if (ne) $('pFrete').value = ne.nome; }   // padrão: Nordeste (região da THP)
   condicoes();
-  // Itens adicionais: tudo que não é módulo nem estrutura de solo/carport (essas vêm pela etapa Estrutura)
-  $('dlItens').innerHTML = itensDe(i => i.sec !== 'modulo' && i.tipo !== 'Estrutura para solo fixo' && i.sap && i.sap !== '-')
-    .map(i => `<option value="${esc(i.nome)}">${esc(i.tipo)} · SAP ${esc(i.sap)}</option>`).join('');
 
   document.querySelectorAll('input[name=tipoCli]').forEach(r => r.onchange = () => { tipoCliente(); condicoes(); calcular(); });
   document.querySelectorAll('input[name=sistema]').forEach(r => r.onchange = () => { st.sistema = r.value; st.ajustes = {}; sistemaUi(); calcular(); });
@@ -145,6 +146,7 @@ function montarFormulario() {
   $('bAddExtra').onclick = addExtra;
   $('xBusca').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addExtra(); } };
   $('bRestaurar').onclick = () => { st.ajustes = {}; calcular(); };
+  $('rListaSel').onchange = e => trocarLista(e.target.value);
   $('bFolha').onclick = gerarFolha;
   $('bEmail').onclick = abrirEmail;
   $('bNovo').onclick = () => { if (confirm('Limpar todos os campos deste pedido?')) { try { localStorage.removeItem(RASCUNHO); } catch (e) {} location.reload(); } };
@@ -158,6 +160,45 @@ function montarFormulario() {
 }
 
 // Cidades da UF escolhida (lista da WEG, com isopleta). Mantém a cidade se ela existir na nova UF.
+// ── Tabela de preços: a vigente (mais nova) ou uma anterior ──
+const listaAtual = () => LISTAS.find(l => l.id === CAT.id) || { id: CAT.id, lista: CAT.lista, vigente: true };
+function listaUi() {
+  const sel = $('rListaSel');
+  sel.innerHTML = (LISTAS.length ? LISTAS : [{ id: CAT.id || '', lista: CAT.lista, vigente: true }])
+    .map(l => opt(l.id, `${l.lista}${l.vigente ? ' — vigente' : ' — anterior'}`)).join('');
+  sel.value = CAT.id || '';
+  sel.disabled = LISTAS.length < 2;
+  const ant = !listaAtual().vigente;
+  $('rListaAviso').hidden = !ant;
+  $('rListaAviso').textContent = ant ? 'Atenção: pedido calculado com lista anterior à vigente. A THP confirma se a lista ainda pode ser usada.' : '';
+}
+// Opções que mudam com a lista: módulos, microinversores, itens adicionais
+function opcoesDaLista() {
+  $('sModulo').innerHTML = itensDe(i => i.sec === 'modulo').map(m => opt(m.nome, `${m.nome} · SAP ${m.sap}`)).join('');
+  $('sMicro').innerHTML = itensDe(i => i.sec === 'inversor' && /micro/i.test(i.tipo)).map(m => opt(m.nome, `${m.nome} · ${fmt(m.kw, 1)} kW · ${m.entradas} módulos`)).join('');
+  // Itens adicionais: tudo que não é módulo nem estrutura de solo/carport (essas vêm pela etapa Estrutura)
+  $('dlItens').innerHTML = itensDe(i => i.sec !== 'modulo' && i.tipo !== 'Estrutura para solo fixo' && i.sap && i.sap !== '-')
+    .map(i => `<option value="${esc(i.nome)}">${esc(i.tipo)} · SAP ${esc(i.sap)}</option>`).join('');
+}
+async function trocarLista(id) {
+  const antes = { modulo: $('sModulo').value, micro: $('sMicro').value };
+  let novo;
+  try { novo = await api('/api/catalogo?lista=' + encodeURIComponent(id)); }
+  catch (e) { if (e.message !== 'login') alert('Não foi possível carregar a lista: ' + e.message); listaUi(); return; }
+  CAT = novo;
+  opcoesDaLista();
+  const tem = n => CAT.itens.some(i => i.nome === n);
+  const faltam = [];
+  if (tem(antes.modulo)) $('sModulo').value = antes.modulo; else faltam.push(antes.modulo);
+  if (tem(antes.micro)) $('sMicro').value = antes.micro;
+  st.inversores.forEach(x => { if (x.nome && !tem(x.nome)) { faltam.push(x.nome); x.nome = ''; } });
+  st.baterias.forEach(x => { if (x.nome && !tem(x.nome)) { faltam.push(x.nome); x.nome = ''; } });
+  st.extras = st.extras.filter(x => tem(x.nome) || (faltam.push(x.nome), false));
+  st.ajustes = {};
+  listaInversores(); listaBaterias(); listaExtras(); listaUi(); calcular();
+  if (faltam.length) alert(`Itens que não existem na ${CAT.lista} e foram retirados ou trocados:\n• ${[...new Set(faltam)].join('\n• ')}`);
+}
+
 function cidadesUf(uf, sel) {
   const el = $(sel), atual = el.value;
   const lista = CAT.cidades.filter(c => c[0] === uf).map(c => c[1]).sort((a, b) => a.localeCompare(b, 'pt-BR'));
@@ -662,7 +703,7 @@ function gerarFolha() {
     </div>
     <div class="f-blocos">
       <div><small>Cliente</small><span>${esc(nomeCli(c))}</span></div>
-      <div><small>Tabela vigente</small><span>${esc(CAT.lista)}</span></div>
+      <div><small>Tabela de preços</small><span>${esc(CAT.lista)}${listaAtual().vigente ? '' : ' (lista anterior)'}</span></div>
       <div><small>Modalidade de frete</small><span>${esc(ULTIMO.fr.nome)}</span></div>
       <div><small>Local da instalação</small><span>${esc(local)}</span></div>
       <div><small>Integrador</small><span>${esc(ME.integrador || ME.nome)} · ${esc(ME.email)}</span></div>
@@ -756,7 +797,7 @@ function salvarRascunho() {
       est: ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas'].map(id => $(id).value),
       frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value,
       desc: [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value],
-      soloObs: $('soObs').value,
+      soloObs: $('soObs').value, lista: CAT.id,
     }));
   } catch (e) { /* sem armazenamento: segue sem rascunho */ }
 }

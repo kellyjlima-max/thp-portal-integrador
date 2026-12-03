@@ -1,6 +1,9 @@
 // node tests/teste_kit.js — confere a montagem contra a planilha WEG (exemplo salvo nela) e a proposta Micro Walmor
 const assert = require('assert');
-const cat = require('../api/dados/catalogo.json');
+const fs = require('fs');
+const vig = fs.readdirSync(__dirname + '/../api/dados/listas').filter(f => /^\d{4}-\d{2}\.json$/.test(f)).sort().pop();
+const cat = require('../api/dados/listas/' + (process.env.LISTA ? process.env.LISTA + '.json' : vig));
+console.log('lista:', cat.lista);
 const Kit = require('../js/kit.js');
 const q = (r, nome) => (r.linhas.find(l => l.nome === nome) || { qtd: 0 }).qtd;
 let ok = 0; const t = (nome, fn) => { fn(); ok++; console.log('ok -', nome); };

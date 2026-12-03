@@ -231,3 +231,5 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .arr-linha label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--txt2); width:200px; }
 .arr-linha > span { padding-bottom:10px; color:var(--txt2); } .arr-linha .arr-tot { font-weight:600; color:var(--azul); min-width:90px; }
 .arr-linha .x { border:0; background:none; color:var(--txt3); cursor:pointer; font-size:16px; padding-bottom:10px; }
+.lista-vig { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--txt2); margin-bottom:10px; }
+.lista-aviso { font-size:12px; background:#fff8e6; color:#7a5600; border-radius:8px; padding:6px 8px; margin:-4px 0 10px; }

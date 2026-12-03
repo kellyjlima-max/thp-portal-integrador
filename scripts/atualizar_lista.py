@@ -5,7 +5,8 @@ Atualiza o catálogo do Portal do Integrador a partir da planilha mensal da WEG
 Uso (na pasta do repositório):
     python scripts\\atualizar_lista.py "D:\\Downloads\\weg-leads\\Preços solar\\Montagem de kits representantes-integradores 2026-11 R0.xlsx"
 
-Gera api/dados/catalogo.json (preços de lista, frete, estruturas, cidades/isopleta).
+Gera api/dados/listas/AAAA-MM.json (preços de lista, frete, estruturas, cidades/isopleta).
+A lista mais nova é a vigente no portal; as anteriores ficam disponíveis no botão de troca de lista.
 As seções são achadas pelo título (coluna A) — não dependem do número da linha.
 """
 import json
@@ -127,7 +128,14 @@ def main(caminho: str):
         "itens": itens,
         "cidades": cidades,
     }
-    destino = Path(__file__).resolve().parent.parent / "api" / "dados" / "catalogo.json"
+    m = re.search(r"(\d{1,2})[-/](\d{4})", lista) or re.search(r"(\d{4})-(\d{2})", Path(caminho).name)
+    if not m:
+        sys.exit(f"Não achei o mês/ano da lista em '{lista}'.")
+    a, b = m.groups()
+    ident = f"{b}-{int(a):02d}" if len(b) == 4 else f"{a}-{int(b):02d}"
+    out["id"] = ident
+    destino = Path(__file__).resolve().parent.parent / "api" / "dados" / "listas" / f"{ident}.json"
+    destino.parent.mkdir(parents=True, exist_ok=True)
     destino.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     por = {}
     for it in itens:

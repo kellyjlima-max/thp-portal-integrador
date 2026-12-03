@@ -11,7 +11,7 @@ Site dos integradores solares da THP Representações (WEG, PI/MA).
 | `index.html`, `css/`, `js/` | site (Azure Static Web Apps) |
 | `js/kit.js` | montagem do kit (porte da planilha WEG) |
 | `api/` | API Python (Azure Functions gerenciadas do Static Web App) |
-| `api/dados/catalogo.json` | lista de preços vigente (gerada pelo script) |
+| `api/dados/listas/AAAA-MM.json` | listas de preço (a mais nova é a vigente; as anteriores aparecem no seletor de lista) |
 | `api/dados/descontos.json` | fator A e desconto de cada integrador |
 | `scripts/atualizar_lista.py` | lê a planilha mensal da WEG e gera o catálogo |
 | `tests/teste_kit.js` | confere a montagem contra os exemplos da planilha WEG |
@@ -25,7 +25,7 @@ Site dos integradores solares da THP Representações (WEG, PI/MA).
 ## Atualização mensal da lista
 1. Salvar a planilha *Montagem de kits representantes-integradores AAAA-MM R0.xlsx* do e-mail da WEG.
 2. `atualizar_lista.bat "caminho\da\planilha.xlsx"` (gera o catálogo e roda os testes).
-3. `git add api/dados/catalogo.json` · `git commit -m "Lista AAAA-MM"` · `git push`.
+3. `git add api/dados/listas` · `git commit -m "Lista AAAA-MM"` · `git push`.
 
 ## Variáveis de ambiente (Azure › Static Web App › Variáveis de ambiente)
 | Nome | Valor |
