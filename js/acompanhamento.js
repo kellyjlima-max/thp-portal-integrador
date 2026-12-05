@@ -3,6 +3,13 @@
  * Mesmo código da aba Pedidos do app do parceiro (weg-leads/parceiro.html), trazido para o portal.
  * Depende de: $, esc, fmt, fData, titulo, api (app.js) e dos elementos #chips, #busca, #resumo, #pedidos.
  */
+// Valor do pedido = soma das OVs ativas (não canceladas) quando o Easy traz o valor delas — a OV pode
+// mudar depois do pedido (ex.: #3595, a WEG incluiu um inversor na OV). Sem OV com valor, fica o do negócio.
+function valorPelasOvs(p) {
+  const ativas = (p.ovs || []).filter(o => o.status !== 'cancelado' && Number(o.valorTotal) > 0);
+  const soma = ativas.reduce((t, o) => t + Number(o.valorTotal), 0);
+  return soma > 0 ? { ...p, valorNegocio: p.valor, valor: Math.round(soma * 100) / 100 } : p;
+}
 let PEDIDOS = null, PD_CFG = { ativo: false }, pdComo = '', filtroPd = '', pdVisao = 'quadro', pdDe = '', pdAte = '', pdOrdem = 'recente';
 const dataPd = p => String(p.criadoEm || '').slice(0, 10);  // data do pedido (AAAA-MM-DD)
 const diasAtras = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('sv-SE'); };  // AAAA-MM-DD no fuso local
@@ -64,7 +71,7 @@ async function renderPedidos() {
   $('chips').innerHTML = ''; $('lista').style.display = 'none';
   if (PEDIDOS === null) {
     $('pedidos').innerHTML = '<div class="vazio">Carregando seus pedidos…</div>';
-    try { PEDIDOS = (await api('/api/pedidos' + (pdComo ? '?como=' + encodeURIComponent(pdComo) : ''))).pedidos || []; }
+    try { PEDIDOS = ((await api('/api/pedidos' + (pdComo ? '?como=' + encodeURIComponent(pdComo) : ''))).pedidos || []).map(valorPelasOvs); }
     catch (e) { if (e.message !== 'login') $('pedidos').innerHTML = `<div class="vazio">${esc(e.message)}</div>`; return; }
     if (ABA !== 'acomp') return;
   }
@@ -174,11 +181,15 @@ function cardPedido(p) {
   const ehCanc = o => !!(o.lib && o.lib.cancelada) || /^cancelad/i.test(String(o.situacao || ''));
   const canceladas = linhasOv.filter(ehCanc);
   const ehNova = o => !ehCanc(o) && canceladas.some(c => !c.implantada || !o.implantada || String(o.implantada).slice(0, 10) >= String(c.implantada).slice(0, 10));
-  const ovHtml = linhasOv.map(o => `
+  // OV cancelada vai por último e só com número riscado + situação: valor, datas de implantação e de
+  // liberação valem apenas para a OV nova (uma data de implantação e uma de liberação por pedido).
+  const ovHtml = [...linhasOv.filter(o => !ehCanc(o)), ...canceladas].map(o => ehCanc(o) ? `
       <div class="pd-grid">
-        <div><small>OV</small>${ehCanc(o)
-          ? `<b style="text-decoration:line-through;color:var(--txt3)" title="OV cancelada">${esc(o.ov)}</b>`
-          : `<b>${esc(o.ov)}</b>${ehNova(o) ? ' <span style="font-size:12px;font-weight:600;color:#12a150">(nova)</span>' : ''}`}</div>
+        <div><small>OV</small><b style="text-decoration:line-through;color:var(--txt3)" title="OV cancelada">${esc(o.ov)}</b></div>
+        <div><small>Situação</small>❌ Cancelada</div>
+      </div>` : `
+      <div class="pd-grid">
+        <div><small>OV</small><b>${esc(o.ov)}</b>${ehNova(o) ? ' <span style="font-size:12px;font-weight:600;color:#12a150">(nova)</span>' : ''}</div>
         <div><small>Liberação WEG</small>${libTxt(o.lib)}</div>
         <div><small>Valor da OV</small>${fMoeda(o.valor)}</div>
         <div><small>Faturado</small>${fMoeda(o.faturado)}</div>
