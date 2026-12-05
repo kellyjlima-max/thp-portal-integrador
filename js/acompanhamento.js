@@ -170,9 +170,15 @@ function cardPedido(p) {
     ...soEmail.map(o => ({ ov: o.ov, lib: o, valor: ovs.length + soEmail.length === 1 ? p.valor : null, faturado: n >= 4 ? (nfs.filter(f => f.tipo !== 'remessa' && f.valor != null).reduce((t, f) => t + Number(f.valor), 0) || (ovs.length + soEmail.length === 1 ? p.valor : null)) : 0,  // NF sem valor (veio por e-mail) → valor do pedido
       implantada: o.implantadaEm, situacao: o.cancelada ? 'Cancelado' : n >= 5 ? 'Entregue' : n >= 4 ? (soVenda ? 'Faturado (nota de venda)' : 'Faturado') : 'Aberto' })),
   ];
+  // OV cancelada: número riscado; a OV que a substituiu (não cancelada, implantada depois) leva "(nova)"
+  const ehCanc = o => !!(o.lib && o.lib.cancelada) || /^cancelad/i.test(String(o.situacao || ''));
+  const canceladas = linhasOv.filter(ehCanc);
+  const ehNova = o => !ehCanc(o) && canceladas.some(c => !c.implantada || !o.implantada || String(o.implantada).slice(0, 10) >= String(c.implantada).slice(0, 10));
   const ovHtml = linhasOv.map(o => `
       <div class="pd-grid">
-        <div><small>OV</small><b>${esc(o.ov)}</b></div>
+        <div><small>OV</small>${ehCanc(o)
+          ? `<b style="text-decoration:line-through;color:var(--txt3)" title="OV cancelada">${esc(o.ov)}</b>`
+          : `<b>${esc(o.ov)}</b>${ehNova(o) ? ' <span style="font-size:12px;font-weight:600;color:#12a150">(nova)</span>' : ''}`}</div>
         <div><small>Liberação WEG</small>${libTxt(o.lib)}</div>
         <div><small>Valor da OV</small>${fMoeda(o.valor)}</div>
         <div><small>Faturado</small>${fMoeda(o.faturado)}</div>
