@@ -22,6 +22,14 @@ function nfsPedido(p) {
   (p.ovs || []).forEach(o => (o.nfs || []).forEach(f => { if (!vistas.has(f.nf)) { vistas.add(f.nf); out.push({ ...f, ov: o.ov, tipo: 'faturamento' }); } }));
   return out.sort((a, b) => String(a.emissao || '').localeCompare(String(b.emissao || '')));
 }
+// Previsão de entrega: NF mais recente que leva o material (não a nota de venda) + DIAS_ENTREGA corridos
+const DIAS_ENTREGA = 12;
+function previsaoEntrega(p) {
+  const d = nfsPedido(p).filter(f => f.tipo !== 'venda' && f.emissao).map(f => String(f.emissao).slice(0, 10)).sort().pop();
+  if (!d) return null;
+  const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + DIAS_ENTREGA);
+  return x.toLocaleDateString('sv-SE');
+}
 // data + N dias úteis (sáb/dom não contam; feriados não considerados aqui)
 function diasUteis(iso, n) {
   if (!iso) return null;
@@ -40,7 +48,10 @@ function passoPedido(p) {  // índice do último passo concluído (0..5) e se fo
   if ((p.ovsEmail || []).some(o => o.liberada)) n = 2;
   if (pagoPedido(p) || p.liberacaoFinanceira) n = 3;  // comprovante de pagamento recebido por e-mail (ou já liberado no crédito)
   if (nfs.length || ovs.some(o => o.status === 'faturado' || o.status === 'parcial')) n = 4;
-  if (/entregue/i.test(p.etapa || '')) n = 5;
+  // Entregue = ~12 dias corridos depois da NF que leva o material (o CRM põe o negócio em "Entregue" já no
+  // faturamento). Sem data de NF, vale a etapa do CRM.
+  const pe = previsaoEntrega(p);
+  if (pe ? n >= 4 && pe <= new Date().toLocaleDateString('sv-SE') : /entregue/i.test(p.etapa || '')) n = 5;
   return { n, canc };
 }
 // Mesmas colunas do quadro do Planner da THP (bucket = etapa em que o pedido está)
@@ -148,6 +159,7 @@ async function renderPedidos() {
 // "Faturado Parcial"…); senão traduz o status interno do CRM (pendente → Aberto etc.).
 const SIT_STATUS = { pendente: 'Aberto', parcial: 'Faturado parcial', faturado: 'Faturado', verificar: 'Em verificação', cancelado: 'Cancelado' };
 function situacaoOv(o) {
+  if (o.status === 'faturado' || o.status === 'parcial' || o.status === 'cancelado') return SIT_STATUS[o.status];
   const s = String(o.situacao || '').trim();
   if (s) return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
   return SIT_STATUS[o.status] || '–';
@@ -159,7 +171,7 @@ function cardPedido(p) {
   const nfs = nfsPedido(p);
   const soVenda = nfs.length && nfs.every(f => f.tipo === 'venda');
   const etapa = canc ? 'Cancelado' : n >= 5 ? 'Entregue' :
-    n === 4 ? (soVenda ? 'Nota de venda emitida · aguardando remessa' : ovs.some(o => o.status === 'parcial') ? 'Faturado parcial · material enviado' : 'Faturado · material enviado') :
+    n === 4 ? (soVenda ? 'Nota de venda emitida · aguardando remessa' : (ovs.some(o => o.status === 'parcial') ? 'Faturado parcial · material enviado' : 'Faturado · material enviado') + (previsaoEntrega(p) ? ` · entrega prevista até ${fData(previsaoEntrega(p))}` : '')) :
     n === 3 ? (p.liberacaoFinanceira ? `Liberado no crédito${p.liberacaoFinanceira.em ? ' em ' + fData(p.liberacaoFinanceira.em) : ''} · faturamento até ${fData(diasUteis(p.liberacaoFinanceira.em, 7))}` : 'Pagamento efetuado · aguardando liberação no crédito') :
     n === 2 ? 'OV liberada · aguardando pagamento' :
     n === 1 ? 'OV implantada · aguardando liberação da WEG' :
