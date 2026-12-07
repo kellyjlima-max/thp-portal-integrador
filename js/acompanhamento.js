@@ -135,6 +135,7 @@ async function renderPedidos() {
     window.onresize = ajusta;
   }
   document.querySelectorAll('.pd-visao [data-visao]').forEach(b => b.onclick = () => { pdVisao = b.dataset.visao; renderPedidos(); });
+  document.querySelectorAll('.pd-alterar[data-tag]').forEach(b => b.onclick = (e) => { e.stopPropagation(); solicitarAlteracao(b.dataset.tag); });
   document.querySelectorAll('.pd-acao[data-situacao]').forEach(b => b.onclick = async (e) => {
     e.stopPropagation();
     const cancelar = b.dataset.situacao === 'cancelar', p = PEDIDOS.find(x => String(x.id) === b.dataset.id);
@@ -221,6 +222,7 @@ function cardPedido(p) {
       ${pagoPedido(p) ? `<div style="font-size:12px;color:#12a150;margin-top:4px">💳 Comprovante de pagamento recebido${p.pagamentoEm ? ' em ' + fData(p.pagamentoEm) : ''}</div>` : ''}
       ${!canc && n === 3 && prev && prev.slice(0, 10) >= new Date().toLocaleDateString('sv-SE') ? `<div style="font-size:12px;color:var(--txt2);margin-top:4px">Previsão de faturamento: <b>${fData(prev)}</b></div>` : ''}
       ${ovHtml}${ovEmailHtml}${nfHtml}
+      ${!canc && n < 4 ? `<div style="margin-top:8px"><button class="pd-alterar" data-tag="${esc(String(p.id))}" type="button" title="Abre o pedido em Novo pedido para você alterar e gerar a folha de novo (mesmo número)">✏️ Solicitar alteração</button></div>` : ''}
       ${!ovHtml && !ovEmailHtml && !nfHtml ? '<div style="font-size:12px;color:var(--txt3);margin-top:8px">A OV aparece aqui assim que o pedido for implantado na WEG.</div>' : ''}
     </div>`;
 }

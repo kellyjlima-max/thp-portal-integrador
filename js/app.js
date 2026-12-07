@@ -669,13 +669,66 @@ function descricaoSistema() {
   if (st.sistema === 'hibrido') return 'Kit Híbrido com Bateria';
   return 'Kit Inversor String';
 }
-function gerarFolha() {
+// ── Pedido registrado na THP (CRM): número [#tag] e alterações ──
+let ALT_TAG = null, ULTIMA_TAG = null;
+function marcarAlteracao(tag, rev) {
+  ALT_TAG = tag ? String(tag).replace(/\D/g, '') : null;
+  const box = $('altBox');
+  if (!box) return;
+  box.hidden = !ALT_TAG;
+  box.innerHTML = ALT_TAG ? `✏️ <b>Alteração do pedido [#${ALT_TAG}]</b>${rev ? ` (última versão R${rev})` : ''}: ao gerar a folha, ela substitui a anterior. <button class="lnk" id="bAltCancela" type="button">Não é alteração (pedido novo)</button>` : '';
+  if (ALT_TAG) $('bAltCancela').onclick = () => { marcarAlteracao(null); salvarRascunho(); };
+}
+async function solicitarAlteracao(tag) {
+  try {
+    const f = await api('/api/pedido_folha?tag=' + encodeURIComponent(tag));
+    if (f.pedido && f.pedido.estado) restaurarRascunho(f.pedido.estado);
+    marcarAlteracao(tag, f.revisao);
+  } catch (e) {
+    if (e.message === 'login') return;
+    if (!confirm(`Não encontrei a folha do pedido [#${tag}] no portal (${e.message}). Montar a alteração a partir do formulário atual?`)) return;
+    marcarAlteracao(tag);
+  }
+  document.querySelector('.aba[data-aba="pedido"]').click();
+  calcular(); salvarRascunho();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function pedidoParaThp(c) {
+  const { kit, preco, cfg } = ULTIMO;
+  return {
+    numero: numeroPedido(), sistema: st.sistema, descricao: descricaoSistema(), kwp: Math.round(kit.kwp * 100) / 100, modulos: cfg.qtdModulos,
+    lista: CAT.lista, frete: ULTIMO.fr.nome, condicao: $('pCond').selectedOptions[0].textContent, desconto: ULTIMO.desc.rotulo,
+    negociacaoEspecial: ULTIMO.desc.esp && ULTIMO.desc.extra ? `${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}` : null,
+    total: Math.round(preco.total * 100) / 100, obs: $('pObs').value.trim(),
+    cliente: { ...c, cnpj: c.pf ? undefined : fDoc(c.cnpj), cpf: c.pf ? fDoc(c.cpf, true) : undefined, cep: fCep(c.cep), telefone: fTel(c.telefone) },
+    itens: ULTIMO.linhas.filter(l => l.qtd > 0).map(l => ({ sap: String(l.sap || ''), nome: l.nome, qtd: l.qtd, unit: l.unit, total: l.total })),
+    estado: estadoRascunho(),
+  };
+}
+async function registrarNaThp(c) {
+  try {
+    const r = await api('/api/pedido_folha', { method: 'POST', body: JSON.stringify({ tag: ALT_TAG, pedido: pedidoParaThp(c) }) });
+    if (r.teste) return { teste: true };
+    ULTIMA_TAG = r.tag;
+    if (r.situacao === 'alteracao_pendente') alert(`Alteração registrada no pedido [#${r.tag}] (R${r.revisao}). Como o pedido já foi implantado na WEG, a THP vai conferir a alteração com a WEG e retorna para você.`);
+    marcarAlteracao(null); salvarRascunho();
+    return r;
+  } catch (e) {
+    if (e.message === 'login') return null;
+    if (!confirm(`Não foi possível registrar o pedido na THP: ${e.message}\n\nGerar a folha mesmo assim (sem número de pedido)?`)) return null;
+    return {};
+  }
+}
+async function gerarFolha() {
   calcular();
   const c = validar();
   if (!c) return;
+  const reg = await registrarNaThp(c);
+  if (!reg) return;
   const { kit, preco, cfg } = ULTIMO;
   const linhas = ULTIMO.linhas.filter(l => l.qtd > 0);
-  const nPed = numeroPedido(), hoje = new Date().toLocaleDateString('pt-BR');
+  const nPed = reg.tag ? `[#${reg.tag}]${reg.revisao > 1 ? ' · R' + reg.revisao : ''}` : numeroPedido(), hoje = new Date().toLocaleDateString('pt-BR');
+  const assunto = 'PEDIDO- ' + nomeCli(c).toUpperCase() + (reg.tag ? ` [#${reg.tag}]` : '');
   const cond = $('pCond').selectedOptions[0].textContent;
   const local = `${cfg.cidade} · ${cfg.uf} - ${CAT.ufs[cfg.uf] || ''}`;
   const dados = (c.pf ? [
@@ -699,7 +752,7 @@ function gerarFolha() {
   $('folha').innerHTML = `
     <div class="f-top">
       <div class="f-esq"><img class="f-logo" src="/img/logo_thp.jpg" alt="THP"><div><h1>PEDIDO DE COMPRA</h1><div class="f-sub">Gerador Fotovoltaico · ${esc(descricaoSistema())}</div></div></div>
-      <div class="f-dir"><b>Nº ${esc(nPed)}</b>${esc(hoje)}<br>THP Representações · WEG</div>
+      <div class="f-dir"><b>Pedido ${esc(nPed)}</b>${esc(hoje)}<br>THP Representações · WEG</div>
     </div>
     <div class="f-blocos">
       <div><small>Cliente</small><span>${esc(nomeCli(c))}</span></div>
@@ -728,11 +781,11 @@ function gerarFolha() {
       <div class="f-dados">${dados.map(([k, v]) => `<div><small>${esc(k)}</small><span>${esc(v)}</span></div>`).join('')}
       ${obs ? `<div class="f-obs"><small>Observações</small><span>${esc(obs).replace(/\n/g, '<br>')}</span></div>` : ''}</div></div>
     ${avisos.length ? `<div class="f-avisos">${avisos.map(a => '⚠ ' + esc(a)).join('<br>')}</div>` : ''}
-    <div class="f-rodape">Envie esta folha para a THP${ME.emailPedidos ? ` (<b>${esc(ME.emailPedidos)}</b>)` : ''} com o assunto <b>PEDIDO- ${esc(nomeCli(c).toUpperCase())}</b>. Valores sujeitos à conferência da THP e à disponibilidade de estoque WEG.</div>
+    <div class="f-rodape">Envie esta folha para a THP${ME.emailPedidos ? ` (<b>${esc(ME.emailPedidos)}</b>)` : ''} com o assunto <b>${esc(assunto)}</b>${reg.teste ? ' <i>(login THP: folha de teste, não registrada)</i>' : ''}${reg.revisao > 1 ? ` — <b>esta revisão R${reg.revisao} substitui a folha anterior</b>` : ''}. Valores sujeitos à conferência da THP e à disponibilidade de estoque WEG.</div>
     <div class="f-clausula"><b>CLÁUSULA TRIBUTÁRIA · PROPOSTAS COMERCIAIS</b><br>Sem prejuízo das demais disposições desta Proposta, os preços serão alterados caso ocorra modificação no regime tributário aplicável, incluindo, mas não se limitando, a criação, extinção ou alteração de tributos (impostos, taxas ou contribuições), empréstimos compulsórios, contribuições sociais, encargos e/ou outras obrigações legais que impactem direta ou indiretamente na formação do preço. Essa previsão abrange, em especial, as alterações decorrentes da Reforma Tributária (EC 132/2023 e LC 214/2025, entre outras) e de sua regulamentação, em todas as suas fases. A Proposta limita-se a refletir o recolhimento dos tributos incidentes sobre as operações regulares da WEG, não garantindo ou gerando expectativa de obtenção de quaisquer benefícios fiscais e/ou créditos tributários de qualquer natureza.</div>`;
   caberEmUmaPagina();
   const tituloAntes = document.title;
-  document.title = `Pedido ${nomeCli(c)} - ${fmt(kit.kwp, 2)} kWp - ${nPed}`.replace(/[\\/:*?"<>|]/g, '-');
+  document.title = `Pedido ${nomeCli(c)} - ${fmt(kit.kwp, 2)} kWp - ${reg.tag ? '#' + reg.tag + (reg.revisao > 1 ? ' R' + reg.revisao : '') : nPed}`.replace(/[\\/:*?"<>|]/g, '-');
   setTimeout(() => { window.print(); document.title = tituloAntes; }, 50);
 }
 
@@ -782,28 +835,30 @@ function abrirEmail() {
     `Frete: ${ULTIMO.fr.nome}`, '',
     '(Anexar o PDF da folha do pedido antes de enviar.)', '', `Integrador: ${ME.integrador || ME.nome}`,
   ].join('\n');
-  location.href = `mailto:${encodeURIComponent(ME.emailPedidos || '')}?subject=${encodeURIComponent('PEDIDO- ' + nomeCli(c).toUpperCase())}&body=${encodeURIComponent(corpo)}`;
+  location.href = `mailto:${encodeURIComponent(ME.emailPedidos || '')}?subject=${encodeURIComponent('PEDIDO- ' + nomeCli(c).toUpperCase() + (ULTIMA_TAG ? ` [#${ULTIMA_TAG}]` : ''))}&body=${encodeURIComponent(corpo)}`;
 }
 
 // ── Rascunho no navegador (só neste computador) ──
-function salvarRascunho() {
-  if (!CAT) return;
-  try {
-    const campos = {};
-    document.querySelectorAll('#cCliente [data-c]').forEach(el => campos[el.dataset.c] = el.type === 'checkbox' ? el.checked : el.value);
-    localStorage.setItem(RASCUNHO, JSON.stringify({
+function estadoRascunho() {
+  const campos = {};
+  document.querySelectorAll('#cCliente [data-c]').forEach(el => campos[el.dataset.c] = el.type === 'checkbox' ? el.checked : el.value);
+  return {
       campos, tipoCli: document.querySelector('input[name=tipoCli]:checked').value, st,
       modulo: $('sModulo').value, qtd: $('sQtd').value, micro: $('sMicro').value, sb: $('sStringBox').checked, ga: $('sGarantia').checked,
       est: ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas'].map(id => $(id).value),
       frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value,
       desc: [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value],
       soloObs: $('soObs').value, lista: CAT.id,
-    }));
-  } catch (e) { /* sem armazenamento: segue sem rascunho */ }
+  };
 }
-function restaurarRascunho() {
-  let r = null;
-  try { r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); } catch (e) { r = null; }
+function salvarRascunho() {
+  if (!CAT) return;
+  try { localStorage.setItem(RASCUNHO, JSON.stringify({ ...estadoRascunho(), altTag: ALT_TAG })); } catch (e) { /* sem armazenamento: segue sem rascunho */ }
+}
+function restaurarRascunho(obj) {
+  let r = obj || null;
+  if (!r) try { r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); } catch (e) { r = null; }
+  if (!obj && r && r.altTag) marcarAlteracao(r.altTag);
   if (!r) return;
   document.querySelector(`input[name=tipoCli][value=${r.tipoCli}]`).checked = true;
   Object.entries(r.campos || {}).forEach(([k, v]) => {
