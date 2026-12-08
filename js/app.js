@@ -751,12 +751,19 @@ function modoPedido(t) {
   salvarRascunho();
 }
 async function carregarPropostas() {
-  if (PROPOSTAS === null) { try { PROPOSTAS = (await api('/api/propostas_bess')).propostas || []; } catch (e) { PROPOSTAS = []; } }
+  // Equipe THP: escolher o integrador (mesma lista do "Ver como" do Acompanhamento); integrador vê só as dele
+  const teste = !!(PD_CFG && PD_CFG.teste);
+  $('bComoBox').hidden = !teste;
+  if (teste && !$('bComo').options.length)
+    $('bComo').innerHTML = opt('', '— todas as propostas —') + (PD_CFG.integradores || []).map(i => opt(String(i.id), i.nome)).join('');
+  const como = teste ? $('bComo').value : '';
+  if (PROPOSTAS === null) { try { PROPOSTAS = (await api('/api/propostas_bess' + (como ? '?como=' + encodeURIComponent(como) : ''))).propostas || []; } catch (e) { PROPOSTAS = []; } }
   const atual = $('bProposta').value || BESS_PROP_SALVA;
   $('bProposta').innerHTML = opt('', 'Selecione…') + PROPOSTAS.map(p => opt(String(p.id), `[#${p.id}] ${p.cliente || ''} · ${p.titulo || ''}${p.valor ? ' · ' + brl(p.valor) : ''}`)).join('')
     + opt('outra', 'A proposta não está na lista (informar o nº da cotação)');
   if ([...$('bProposta').options].some(o => o.value === atual)) $('bProposta').value = atual;
 }
+$('bComo').onchange = () => { PROPOSTAS = null; $('bProposta').value = ''; carregarPropostas(); };
 $('bProposta').onchange = () => {
   const p = (PROPOSTAS || []).find(x => String(x.id) === $('bProposta').value);
   if (p && !$('bCotacao').value.trim()) $('bCotacao').value = p.titulo || '';  // valor aprovado: o integrador digita (não vem da proposta)
