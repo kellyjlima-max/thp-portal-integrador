@@ -33,8 +33,9 @@
   <header class="topo">
     <div class="marca"><img class="logo pq" src="/img/logo_thp.jpg" alt="THP"><div><b>Portal do Integrador</b><small id="uNome"></small></div></div>
     <nav class="abas">
-      <button class="aba on" data-aba="pedido" type="button">Novo pedido</button>
-      <button class="aba" data-aba="acomp" id="abaAcomp" type="button" hidden>Acompanhamento</button>
+      <button class="aba on" data-aba="pedido" type="button">☀ Novo pedido Solar</button>
+      <button class="aba" data-aba="bess" type="button">🔋 Novo pedido BESS</button>
+      <button class="aba" data-aba="acomp" id="abaAcomp" type="button" hidden>Acompanhamento de pedidos</button>
     </nav>
     <div class="topo-dir">
       <label class="simula" id="simulaBox" hidden>🧪 Simular desconto de<select id="simula"></select></label>
@@ -76,6 +77,20 @@
           <label class="loc2 nova-linha" hidden>UF da instalação<select class="inp" data-c="ufInst" id="cUfInst"></select></label>
           <label class="loc2 c2" hidden>Cidade da instalação<select class="inp" data-c="cidadeInst" id="cCidadeInst"></select></label>
         </div>
+      </section>
+
+      <section class="card" id="cBess" hidden>
+        <h2><span class="n">2</span> Proposta BESS aprovada</h2>
+        <div class="grid">
+          <label class="c2">Proposta aprovada pelo cliente *<select class="inp" id="bProposta"></select></label>
+          <label class="c2">Nº / descrição da cotação *<input class="inp" id="bCotacao" placeholder="ex.: THP1226000 - BSCW400H 125 kW / 241 kWh"></label>
+          <label>Valor aprovado (R$) *<input class="inp" id="bValor" inputmode="decimal" placeholder="385.000,00"></label>
+          <label>Ordem de compra / nº do pedido do cliente<input class="inp" id="bOC"></label>
+          <label class="c2">Condição de pagamento aprovada *<input class="inp" id="bCond" placeholder="ex.: À vista – depósito"></label>
+          <label class="c2">Responsável pela aprovação *<input class="inp" id="bResp" placeholder="Nome e cargo de quem aprovou no cliente"></label>
+          <label class="c2">Observações para a THP<textarea class="inp" id="bObs" rows="3" placeholder="Prazo desejado, contato da obra, etc."></textarea></label>
+        </div>
+        <p class="nota">A proposta do BESS é emitida pela THP. Escolha a proposta aprovada; se ela não estiver na lista, informe o número da cotação. A THP cadastra o cliente e a WEG reserva o equipamento no lote de produção.</p>
       </section>
 
       <section class="card" id="cSistema">

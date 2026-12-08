@@ -93,7 +93,8 @@ async function iniciar() {
 document.querySelectorAll('.aba').forEach(b => b.onclick = () => {
   ABA = b.dataset.aba;
   document.querySelectorAll('.aba').forEach(x => x.classList.toggle('on', x === b));
-  $('vPedido').hidden = ABA !== 'pedido';
+  if (ABA === 'pedido' || ABA === 'bess') modoPedido(ABA === 'bess' ? 'bess' : 'solar');
+  $('vPedido').hidden = ABA !== 'pedido' && ABA !== 'bess';
   $('vAcomp').hidden = ABA !== 'acomp';
   if (ABA === 'acomp') { if (!pdDe && PEDIDOS === null) pdDe = diasAtras(30); renderPedidos(); }
 });
@@ -609,7 +610,7 @@ function validar() {
     if (!c.nome) falta('nome', 'Nome completo do cliente.');
     if (!cpfOk(c.cpf)) falta('cpf', 'CPF inválido.');
     if (!c.nascimento) falta('nascimento', 'Data de nascimento (pessoa física).');
-    if (!['V000', 'VB00'].includes($('pCond').value)) erros.push('Pessoa física: pagamento somente à vista.');
+    if (TIPO === 'solar' && !['V000', 'VB00'].includes($('pCond').value)) erros.push('Pessoa física: pagamento somente à vista.');
   } else {
     if (!c.razao) falta('razao', 'Razão social do cliente.');
     if (!cnpjOk(c.cnpj)) falta('cnpj', 'CNPJ inválido.');
@@ -630,6 +631,17 @@ function validar() {
   const tel = digitos(c.telefone);
   if (tel.length < 10 || tel.length > 11) falta('telefone', 'Telefone para agendamento com DDD.');
   if (c.outroLocal && (!c.ufInst || !c.cidadeInst)) falta('cidadeInst', 'Cidade da instalação.');
+  if (TIPO === 'bess') {
+    const marca = (id, msg) => { $(id).classList.add('erro'); erros.push(msg); };
+    if (!$('bProposta').value) marca('bProposta', 'Escolha a proposta BESS aprovada (ou "não está na lista").');
+    if (!$('bCotacao').value.trim()) marca('bCotacao', 'Número / descrição da cotação aprovada.');
+    if (!(valorBr($('bValor').value) > 0)) marca('bValor', 'Valor aprovado do BESS.');
+    if (!$('bCond').value.trim()) marca('bCond', 'Condição de pagamento aprovada.');
+    if (!$('bResp').value.trim()) marca('bResp', 'Responsável pela aprovação no cliente.');
+    $('rErros').innerHTML = erros.length ? `<b>Antes de gerar a folha, corrija:</b><ul>${erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : '';
+    if (erros.length) { const p = document.querySelector('.inp.erro'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    return erros.length ? null : c;
+  }
   if (!(+$('sQtd').value > 0)) erros.push('Quantidade de módulos.');
   if (st.sistema !== 'micro' && !st.inversores.some(x => x.nome && +x.qtd > 0)) erros.push('Escolha o(s) inversor(es).');
   if (st.sistema === 'hibrido' && !st.baterias.some(x => x.nome && +x.qtd > 0)) erros.push('Kit híbrido: inclua a(s) bateria(s).');
@@ -705,11 +717,17 @@ function pedidoParaThp(c) {
     estado: estadoRascunho(),
   };
 }
+let ULTIMO_REG = null;  // { chave, r }: mesmo pedido gerado de novo (folha e e-mail) não vira outro número
 async function registrarNaThp(c) {
+  const pedido = TIPO === 'bess' ? pedidoBess(c) : pedidoParaThp(c);
+  const tagEnvio = TIPO === 'bess' && /^\d+$/.test($('bProposta').value) ? $('bProposta').value : ALT_TAG;
+  const chave = JSON.stringify({ ...pedido, numero: 0, estado: 0, alt: ALT_TAG });
+  if (ULTIMO_REG && ULTIMO_REG.chave === chave) return ULTIMO_REG.r;
   try {
-    const r = await api('/api/pedido_folha', { method: 'POST', body: JSON.stringify({ tag: ALT_TAG, pedido: pedidoParaThp(c) }) });
+    const r = await api('/api/pedido_folha', { method: 'POST', body: JSON.stringify({ tag: tagEnvio, pedido }) });
     if (r.teste) return { teste: true };
     ULTIMA_TAG = r.tag;
+    ULTIMO_REG = { chave: JSON.stringify({ ...pedido, numero: 0, estado: 0, alt: null }), r };
     if (r.situacao === 'alteracao_pendente') alert(`Alteração registrada no pedido [#${r.tag}] (R${r.revisao}). Como o pedido já foi implantado na WEG, a THP vai conferir a alteração com a WEG e retorna para você.`);
     marcarAlteracao(null); salvarRascunho();
     return r;
@@ -719,12 +737,80 @@ async function registrarNaThp(c) {
     return {};
   }
 }
+// ── BESS: pedido a partir da proposta aprovada (sem configurador) ──
+let TIPO = 'solar', PROPOSTAS = null, BESS_PROP_SALVA = '';
+const valorBr = s => Number(String(s || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
+function modoPedido(t) {
+  TIPO = t;
+  const bess = t === 'bess';
+  ['cSistema', 'cEstrutura', 'cExtras', 'cPagto', 'cComp'].forEach(id => { if ($(id)) $(id).hidden = bess; });
+  document.querySelectorAll('.cfg-resumo .lista-vig, .cfg-resumo .lista-aviso, .cfg-resumo .kpis, .cfg-resumo .inv, .cfg-resumo .fcf, #rAvisos').forEach(x => x.style.display = bess ? 'none' : '');
+  $('cBess').hidden = !bess;
+  $('bFolha').textContent = bess ? '📄 Gerar folha do pedido BESS (PDF)' : '📄 Gerar folha do pedido (PDF)';
+  if (bess) carregarPropostas();
+  salvarRascunho();
+}
+async function carregarPropostas() {
+  if (PROPOSTAS === null) { try { PROPOSTAS = (await api('/api/propostas_bess')).propostas || []; } catch (e) { PROPOSTAS = []; } }
+  const atual = $('bProposta').value || BESS_PROP_SALVA;
+  $('bProposta').innerHTML = opt('', 'Selecione…') + PROPOSTAS.map(p => opt(String(p.id), `[#${p.id}] ${p.cliente || ''} · ${p.titulo || ''}${p.valor ? ' · ' + brl(p.valor) : ''}`)).join('')
+    + opt('outra', 'A proposta não está na lista (informar o nº da cotação)');
+  if ([...$('bProposta').options].some(o => o.value === atual)) $('bProposta').value = atual;
+}
+$('bProposta').onchange = () => {
+  const p = (PROPOSTAS || []).find(x => String(x.id) === $('bProposta').value);
+  if (p) { if (!$('bCotacao').value.trim()) $('bCotacao').value = p.titulo || ''; if (!$('bValor').value.trim() && p.valor) $('bValor').value = fmt(p.valor, 2); }
+  salvarRascunho();
+};
+['bCotacao', 'bValor', 'bOC', 'bCond', 'bResp', 'bObs'].forEach(id => { $(id).oninput = () => { $(id).classList.remove('erro'); salvarRascunho(); }; });
+function pedidoBess(c) {
+  return {
+    tipo: 'bess', numero: numeroPedido(), sistema: 'bess', descricao: 'BESS', cotacao: $('bCotacao').value.trim(), ordemCompra: $('bOC').value.trim(),
+    responsavel: $('bResp').value.trim(), condicao: $('bCond').value.trim(), total: Math.round(valorBr($('bValor').value) * 100) / 100,
+    obs: $('bObs').value.trim(), itens: [], estado: estadoRascunho(),
+    cliente: { ...c, cnpj: c.pf ? undefined : fDoc(c.cnpj), cpf: c.pf ? fDoc(c.cpf, true) : undefined, cep: fCep(c.cep), telefone: fTel(c.telefone) },
+  };
+}
+function folhaBess(c, reg) {
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const nPed = reg.tag ? `[#${reg.tag}]${reg.revisao > 1 ? ' · R' + reg.revisao : ''}` : numeroPedido();
+  const assunto = 'PEDIDO- ' + nomeCli(c).toUpperCase() + (reg.tag ? ` [#${reg.tag}]` : '');
+  const dados = (c.pf ? [['Nome', c.nome], ['CPF', fDoc(c.cpf, true)], ['Data de nascimento', fData(c.nascimento)]]
+    : [['Razão social', c.razao], ['CNPJ', fDoc(c.cnpj)], ['Inscrição estadual', c.ie || '–'], ['Contribuinte de ICMS', c.contribuinte]])
+    .concat([['Endereço', c.endereco], ['CEP', fCep(c.cep)], ['Cidade - UF', `${c.cidade} - ${c.uf}`], ['Localização (Maps)', c.maps || '–'],
+      ['E-mail de contato', c.email], ['E-mail para XML da NF', c.emailXml], ['Telefone para agendar a entrega', fTel(c.telefone)],
+      ['Entrega', c.entrega === 'integrador' ? 'No endereço do integrador (combinar com a transportadora)' : 'No endereço do cliente'], ['Zona rural', c.rural ? 'Sim — estrada de chão' : 'Não']]);
+  if (c.outroLocal) dados.push(['Local da instalação', `${c.cidadeInst} - ${c.ufInst}`]);
+  const prop = [['Cotação / proposta aprovada', $('bCotacao').value.trim()], ['Valor aprovado', brl(valorBr($('bValor').value))],
+    ['Condição de pagamento aprovada', $('bCond').value.trim()], ['Ordem de compra / nº do pedido', $('bOC').value.trim() || '–'], ['Responsável pela aprovação', $('bResp').value.trim()]];
+  const obs = $('bObs').value.trim();
+  $('folha').innerHTML = `
+    <div class="f-top">
+      <div class="f-esq"><img class="f-logo" src="/img/logo_thp.jpg" alt="THP"><div><h1>PEDIDO DE COMPRA</h1><div class="f-sub">BESS · Sistema de armazenamento de energia WEG</div></div></div>
+      <div class="f-dir"><b>Pedido ${esc(nPed)}</b>${esc(hoje)}<br>THP Representações · WEG</div>
+    </div>
+    <div class="f-blocos">
+      <div><small>Cliente</small><span>${esc(nomeCli(c))}</span></div>
+      <div><small>Integrador</small><span>${esc(ME.integrador || ME.nome)} · ${esc(ME.email)}</span></div>
+    </div>
+    <h3>Proposta aprovada</h3>
+    <div class="f-dados">${prop.map(([k, v]) => `<div><small>${esc(k)}</small><span>${esc(v)}</span></div>`).join('')}</div>
+    <div class="quebra"><h3>Dados para faturamento e entrega (${c.pf ? 'pessoa física' : 'pessoa jurídica'})</h3>
+      <div class="f-dados">${dados.map(([k, v]) => `<div><small>${esc(k)}</small><span>${esc(v)}</span></div>`).join('')}
+      ${obs ? `<div class="f-obs"><small>Observações</small><span>${esc(obs).replace(/\n/g, '<br>')}</span></div>` : ''}</div></div>
+    <div class="f-rodape">Envie esta folha para a THP${ME.emailPedidos ? ` (<b>${esc(ME.emailPedidos)}</b>)` : ''} (com cópia para <b>bcc@thprep.com.br</b>) com o assunto <b>${esc(assunto)}</b> — ou use o botão "Abrir e-mail para a THP", que já preenche tudo${reg.teste ? ' <i>(login THP: folha de teste, não registrada)</i>' : ''}${reg.revisao > 1 ? ` — <b>esta revisão R${reg.revisao} substitui a folha anterior</b>` : ''}. Pedido sujeito à confirmação da THP e à reserva do equipamento no lote de produção WEG.</div>`;
+  caberEmUmaPagina();
+  const tituloAntes = document.title;
+  document.title = `Pedido BESS ${nomeCli(c)} - ${reg.tag ? '#' + reg.tag : nPed}`.replace(/[\\/:*?"<>|]/g, '-');
+  setTimeout(() => { window.print(); document.title = tituloAntes; }, 50);
+}
 async function gerarFolha() {
   calcular();
   const c = validar();
   if (!c) return;
   const reg = await registrarNaThp(c);
   if (!reg) return;
+  if (TIPO === 'bess') return folhaBess(c, reg);
   const { kit, preco, cfg } = ULTIMO;
   const linhas = ULTIMO.linhas.filter(l => l.qtd > 0);
   const nPed = reg.tag ? `[#${reg.tag}]${reg.revisao > 1 ? ' · R' + reg.revisao : ''}` : numeroPedido(), hoje = new Date().toLocaleDateString('pt-BR');
@@ -781,7 +867,7 @@ async function gerarFolha() {
       <div class="f-dados">${dados.map(([k, v]) => `<div><small>${esc(k)}</small><span>${esc(v)}</span></div>`).join('')}
       ${obs ? `<div class="f-obs"><small>Observações</small><span>${esc(obs).replace(/\n/g, '<br>')}</span></div>` : ''}</div></div>
     ${avisos.length ? `<div class="f-avisos">${avisos.map(a => '⚠ ' + esc(a)).join('<br>')}</div>` : ''}
-    <div class="f-rodape">Envie esta folha para a THP${ME.emailPedidos ? ` (<b>${esc(ME.emailPedidos)}</b>)` : ''} com o assunto <b>${esc(assunto)}</b>${reg.teste ? ' <i>(login THP: folha de teste, não registrada)</i>' : ''}${reg.revisao > 1 ? ` — <b>esta revisão R${reg.revisao} substitui a folha anterior</b>` : ''}. Valores sujeitos à conferência da THP e à disponibilidade de estoque WEG.</div>
+    <div class="f-rodape">Envie esta folha para a THP${ME.emailPedidos ? ` (<b>${esc(ME.emailPedidos)}</b>)` : ''} (com cópia para <b>bcc@thprep.com.br</b>) com o assunto <b>${esc(assunto)}</b> — ou use o botão "Abrir e-mail para a THP", que já preenche tudo${reg.teste ? ' <i>(login THP: folha de teste, não registrada)</i>' : ''}${reg.revisao > 1 ? ` — <b>esta revisão R${reg.revisao} substitui a folha anterior</b>` : ''}. Valores sujeitos à conferência da THP e à disponibilidade de estoque WEG.</div>
     <div class="f-clausula"><b>CLÁUSULA TRIBUTÁRIA · PROPOSTAS COMERCIAIS</b><br>Sem prejuízo das demais disposições desta Proposta, os preços serão alterados caso ocorra modificação no regime tributário aplicável, incluindo, mas não se limitando, a criação, extinção ou alteração de tributos (impostos, taxas ou contribuições), empréstimos compulsórios, contribuições sociais, encargos e/ou outras obrigações legais que impactem direta ou indiretamente na formação do preço. Essa previsão abrange, em especial, as alterações decorrentes da Reforma Tributária (EC 132/2023 e LC 214/2025, entre outras) e de sua regulamentação, em todas as suas fases. A Proposta limita-se a refletir o recolhimento dos tributos incidentes sobre as operações regulares da WEG, não garantindo ou gerando expectativa de obtenção de quaisquer benefícios fiscais e/ou créditos tributários de qualquer natureza.</div>`;
   caberEmUmaPagina();
   const tituloAntes = document.title;
@@ -820,10 +906,22 @@ function layoutHtml(cfg, linhas) {
   return `<h3>Layout da estrutura</h3><div class="f-dados">${itens.map(([k, v]) => `<div class="${/^Arranjo|^Observações/.test(k) ? 'f-obs' : ''}"><small>${k}</small><span>${v}</span></div>`).join('')}</div>`;
 }
 
-function abrirEmail() {
+async function abrirEmail() {
   calcular();
   const c = validar();
   if (!c) return;
+  const reg = await registrarNaThp(c);
+  if (!reg) return;
+  const assuntoMail = encodeURIComponent('PEDIDO- ' + nomeCli(c).toUpperCase() + (reg.tag ? ` [#${reg.tag}]` : ''));
+  if (TIPO === 'bess') {
+    const corpoB = ['Olá, equipe THP!', '', 'Segue em anexo a folha do pedido BESS gerada no Portal do Integrador.', '',
+      `Cliente: ${nomeCli(c)} (${c.pf ? 'CPF ' + fDoc(c.cpf, true) : 'CNPJ ' + fDoc(c.cnpj)})`,
+      `Proposta aprovada: ${$('bCotacao').value.trim()}`, `Valor aprovado: ${brl(valorBr($('bValor').value))}`,
+      `Condição de pagamento: ${$('bCond').value.trim()}`, `Responsável pela aprovação: ${$('bResp').value.trim()}`, '',
+      '(Anexar o PDF da folha do pedido antes de enviar.)', '', `Integrador: ${ME.integrador || ME.nome}`].join('\n');
+    location.href = `mailto:${encodeURIComponent(ME.emailPedidos || '')}?cc=bcc%40thprep.com.br&subject=${assuntoMail}&body=${encodeURIComponent(corpoB)}`;
+    return;
+  }
   const { kit, preco, cfg } = ULTIMO;
   const corpo = [
     'Olá, equipe THP!', '', 'Segue em anexo a folha do pedido gerada no Portal do Integrador.', '',
@@ -835,7 +933,7 @@ function abrirEmail() {
     `Frete: ${ULTIMO.fr.nome}`, '',
     '(Anexar o PDF da folha do pedido antes de enviar.)', '', `Integrador: ${ME.integrador || ME.nome}`,
   ].join('\n');
-  location.href = `mailto:${encodeURIComponent(ME.emailPedidos || '')}?subject=${encodeURIComponent('PEDIDO- ' + nomeCli(c).toUpperCase() + (ULTIMA_TAG ? ` [#${ULTIMA_TAG}]` : ''))}&body=${encodeURIComponent(corpo)}`;
+  location.href = `mailto:${encodeURIComponent(ME.emailPedidos || '')}?cc=bcc%40thprep.com.br&subject=${encodeURIComponent('PEDIDO- ' + nomeCli(c).toUpperCase() + (reg.tag ? ` [#${reg.tag}]` : ''))}&body=${encodeURIComponent(corpo)}`;
 }
 
 // ── Rascunho no navegador (só neste computador) ──
@@ -849,6 +947,7 @@ function estadoRascunho() {
       frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value,
       desc: [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value],
       soloObs: $('soObs').value, lista: CAT.id,
+      tipoPed: TIPO, bess: ['bProposta', 'bCotacao', 'bValor', 'bOC', 'bCond', 'bResp', 'bObs'].map(id => $(id).value),
   };
 }
 function salvarRascunho() {
@@ -881,6 +980,8 @@ function restaurarRascunho(obj) {
   $('pObs').value = r.obs || '';
   $('soObs').value = r.soloObs || '';
   if (r.desc) { [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value] = r.desc; descontoUi(); }
+  if (r.bess) { ['bProposta', 'bCotacao', 'bValor', 'bOC', 'bCond', 'bResp', 'bObs'].forEach((id, k) => { if (r.bess[k] != null) $(id).value = r.bess[k]; }); BESS_PROP_SALVA = r.bess[0] || ''; }
+  if (obj && r.tipoPed === 'bess') document.querySelector('.aba[data-aba="bess"]').click();
   listaExtras();
 }
 
