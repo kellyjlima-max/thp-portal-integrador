@@ -759,7 +759,7 @@ async function carregarPropostas() {
 }
 $('bProposta').onchange = () => {
   const p = (PROPOSTAS || []).find(x => String(x.id) === $('bProposta').value);
-  if (p) { if (!$('bCotacao').value.trim()) $('bCotacao').value = p.titulo || ''; if (!$('bValor').value.trim() && p.valor) $('bValor').value = fmt(p.valor, 2); }
+  if (p && !$('bCotacao').value.trim()) $('bCotacao').value = p.titulo || '';  // valor aprovado: o integrador digita (não vem da proposta)
   salvarRascunho();
 };
 ['bCotacao', 'bValor', 'bOC', 'bCond', 'bResp', 'bObs'].forEach(id => { $(id).oninput = () => { $(id).classList.remove('erro'); salvarRascunho(); }; });
