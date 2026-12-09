@@ -91,8 +91,7 @@ const kpisVerba = (t, agora) => `<div class="vb-kpis">
   <div><small>Utilizado${noAno()} (com OV)</small><b>${brl(t.utilizado)}</b></div>
   <div><small>Reservado${noAno()} (pedidos sem OV)</small><b>${brl(t.reservado)}</b></div>
   <div class="disp ${t.disponivel > 0 ? '' : 'zero'}"><small>${$('vbAno').checked ? `Disponível (verba ${ANO_ATUAL})` : 'Saldo histórico (todos os anos)'}</small><b>${brl(t.disponivel)}</b></div></div>`
-  + `<p class="vb-acum">${!$('vbAno').checked && agora != null ? `Disponível para usar agora: <b class="${agora > 0 ? 'ok' : 'neg'}">${brl(agora)}</b> (verba ${ANO_ATUAL}). ` : ''}`
-  + `Os créditos de ${ANO_ATUAL} podem ser usados até <b>${validade(ANO_ATUAL)}</b>; usos até 10/02 consomem a verba do ano anterior e a sobra de um ano não passa para o seguinte.</p>`;
+  + `<p class="vb-acum">Os créditos de ${ANO_ATUAL} poderão ser usados até ${validade(ANO_ATUAL)}.</p>`;
 function resumoVerbaHtml(rs) {
   if (!rs.length) return '<div class="card"><p class="nota">Nenhuma verba lançada ainda. Escolha o integrador acima para lançar o primeiro crédito aprovado pela WEG.</p></div>';
   const soma = k => rs.reduce((t, r) => t + r[k], 0);
