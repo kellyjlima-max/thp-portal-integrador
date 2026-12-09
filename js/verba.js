@@ -59,13 +59,16 @@ $('vMax').onclick = () => { $('vValor').value = fmt(+$('vMax').dataset.v || 0, 2
 // ── Aba Verba de marketing ──
 const SIT_VERBA = { utilizado: ['Utilizado', 'ok'], reservado: ['Reservado', 'res'], estornado: ['Estornado', 'est'] };
 async function abrirVerba() {
-  const thp = !!(ME && ME.thp);
+  // "Ver como integrador": a THP enxerga exatamente o que o integrador vê (sem lançar nem excluir)
+  const vendoComo = typeof COMO_ID !== 'undefined' && !!COMO_ID;
+  if (vendoComo) vbComo = COMO_ID;
+  const thp = !!(ME && ME.thp) && !vendoComo;
   $('vbComoBox').hidden = !thp;
   const box = $('vbConteudo');
   box.innerHTML = '<p class="nota">Carregando…</p>';
   let d;
   const q = new URLSearchParams();
-  if (thp && vbComo) q.set('como', vbComo);
+  if (vbComo && (thp || vendoComo)) q.set('como', vbComo);
   if ($('vbAno').checked) q.set('ano', ANO_ATUAL);
   try { d = await api('/api/verba' + (q.toString() ? '?' + q : '')); }
   catch (e) { if (e.message !== 'login') box.innerHTML = `<p class="erros">${esc(e.message)}</p>`; return; }
