@@ -81,7 +81,7 @@
       "crmId": 31,
       "emails": [],
       "dominios": [],
-      "desconto": null,
+      "desconto": 24,
       "extra": 0,
       "exclusividade": false,
       "obs": "Desconto não está na planilha de descontos — confirmar",
