@@ -85,7 +85,16 @@
       "extra": 0,
       "exclusividade": false,
       "obs": "Desconto não está na planilha de descontos — confirmar",
-      "simular": true
+      "simular": true,
+      "emailsPedido": {
+        "para": [
+          "contato@cardososolucoes.com",
+          "alexsei@cardososolucoes.com"
+        ],
+        "cc": [
+          "administrativo@cardososolucoes.com"
+        ]
+      }
     },
     {
       "nome": "THP Representações (teste)",
