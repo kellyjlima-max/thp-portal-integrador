@@ -73,7 +73,7 @@ async function iniciar() {
   if (ME.thp && ME.simulacoes.length) {
     $('simulaBox').hidden = false;
     $('simula').innerHTML = '<option value="">— meu login —</option>' + ME.simulacoes.map(s => `<option value="${s.chave}">${esc(s.nome)}</option>`).join('');
-    $('simula').onchange = async e => { ME = await api('/api/me' + (e.target.value ? '?como=' + e.target.value : '')); if (CAT) descontoPadrao(); calcular(); };
+    $('simula').onchange = async e => { ME = await api('/api/me' + (e.target.value ? '?como=' + e.target.value : '')); verComo(); };
   }
   if (!CAT) {
     try {
@@ -88,6 +88,21 @@ async function iniciar() {
   try { PD_CFG = await api('/api/pedidos/config'); } catch (e) { PD_CFG = { ativo: false }; }
   $('abaAcomp').hidden = !PD_CFG.ativo;
   carregarVerba();
+}
+
+// ── Equipe THP: "Ver como integrador" — desconto, verba, propostas BESS, acompanhamento e verba como o integrador vê ──
+let COMO_ID = '';
+function verComo() {
+  COMO_ID = ME.simulando && ME.comoId ? String(ME.comoId) : '';
+  $('uNome').textContent = ME.nome + (ME.simulando ? ` · vendo como ${ME.simulando}` : (ME.integrador && ME.integrador !== ME.nome ? ` · ${ME.integrador}` : ''));
+  if (CAT) descontoPadrao();
+  pdComo = COMO_ID; PEDIDOS = null;
+  vbComo = COMO_ID;
+  PROPOSTAS = null; if ($('bComo').options.length) $('bComo').value = COMO_ID;
+  carregarVerba();   // recalcula o pedido com o saldo do integrador
+  if (ABA === 'acomp') renderPedidos();
+  if (ABA === 'verba') abrirVerba();
+  if (ABA === 'bess') carregarPropostas();
 }
 
 // ── Abas ──
@@ -766,7 +781,7 @@ async function carregarPropostas() {
   const teste = !!(PD_CFG && PD_CFG.teste);
   $('bComoBox').hidden = !teste;
   if (teste && !$('bComo').options.length)
-    $('bComo').innerHTML = opt('', '— todas as propostas —') + (PD_CFG.integradores || []).map(i => opt(String(i.id), i.nome)).join('');
+    $('bComo').innerHTML = opt('', '— todas as propostas —') + (PD_CFG.integradores || []).map(i => opt(String(i.id), i.nome, String(i.id) === COMO_ID)).join('');
   const como = teste ? $('bComo').value : '';
   if (PROPOSTAS === null) { try { PROPOSTAS = (await api('/api/propostas_bess' + (como ? '?como=' + encodeURIComponent(como) : ''))).propostas || []; } catch (e) { PROPOSTAS = []; } }
   const atual = $('bProposta').value || BESS_PROP_SALVA;

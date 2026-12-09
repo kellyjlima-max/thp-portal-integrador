@@ -22,11 +22,11 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
     como = req.params.get("como")
     simulacoes = []
     if thp:
-        simulacoes = [{"chave": str(i), "nome": x["nome"]} for i, x in enumerate(cfg.get("integradores", [])) if x.get("simular")]
+        simulacoes = [{"chave": str(i), "nome": x["nome"], "crmId": x.get("crmId")} for i, x in enumerate(cfg.get("integradores", [])) if x.get("simular")]
         if como not in (None, "") and como.isdigit() and int(como) < len(cfg["integradores"]):
             d = cfg["integradores"][int(como)]
             return resposta({"id": p["id"], "nome": p["nome"], "email": p["email"], "thp": True, "ms": bool(p.get("ms")), "simulacoes": simulacoes,
-                             "simulando": d["nome"], "fatorA": fator_a, **_fator(fator_a, d), "obs": d.get("obs") or "",
+                             "simulando": d["nome"], "integrador": d["nome"], "comoId": d.get("crmId"), "fatorA": fator_a, **_fator(fator_a, d), "obs": d.get("obs") or "",
                              "emailPedidos": cfg.get("emailPedidos")})
     d = desconto_de(alvo, cfg)
     return resposta({"id": p["id"], "nome": p["nome"], "email": p["email"], "thp": thp, "ms": bool(p.get("ms")), "simulacoes": simulacoes,

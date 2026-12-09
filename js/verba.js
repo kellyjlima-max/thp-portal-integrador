@@ -15,7 +15,7 @@ $('vbAnoTxt').textContent = ANO_ATUAL;
 $('vbAno').onchange = () => abrirVerba();
 
 async function carregarVerba() {
-  try { VERBA = await api('/api/verba'); } catch (e) { if (e.message !== 'login') VERBA = null; }
+  try { VERBA = await api('/api/verba' + (typeof COMO_ID !== 'undefined' && COMO_ID ? '?como=' + encodeURIComponent(COMO_ID) : '')); } catch (e) { if (e.message !== 'login') VERBA = null; }
   if (typeof calcular === 'function' && CAT && ME) calcular();
 }
 
