@@ -36,7 +36,16 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
     except ValueError:
         raise Erro(400, "Envio inválido.")
     if eh_thp(p):
-        return resposta({"teste": True})
+        # equipe THP: não registra; manda o e-mail de teste só para quem está logado
+        email = {"ok": False}
+        if p.get("email"):
+            try:
+                d = crm({"acao": "folha_teste", "para": p["email"], "integradorNome": corpo.get("comoNome") or p.get("nome") or "",
+                         "pedido": corpo.get("pedido"), "anexos": corpo.get("anexos") or []})
+                email = {"ok": bool(d.get("ok")), "para": d.get("para") or [], "erro": d.get("detail")}
+            except Erro as e:
+                email = {"ok": False, "erro": e.detail}
+        return resposta({"teste": True, "email": email})
     para, cc = emails_do_pedido(p)
     d = crm({"acao": "folha", "integradorId": p["id"], "integradorNome": p.get("nome") or "", "integradorEmail": ", ".join(para), "integradorCc": ", ".join(cc),
              "tag": corpo.get("tag"), "pedido": corpo.get("pedido"), "anexos": corpo.get("anexos") or []})

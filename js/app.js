@@ -764,7 +764,7 @@ async function registrarNaThp(c) {
   if (ULTIMO_REG && ULTIMO_REG.chave === chave) return ULTIMO_REG.r;
   try {
     const anexos = await anexosLayout();
-    const r = await api('/api/pedido_folha', { method: 'POST', body: JSON.stringify({ tag: tagEnvio, pedido, anexos }) });
+    const r = await api('/api/pedido_folha', { method: 'POST', body: JSON.stringify({ tag: tagEnvio, pedido, anexos, comoNome: ME.simulando || ME.integrador || ME.nome }) });
     envioUi(r);
     if (r.teste) return { teste: true };
     ULTIMA_TAG = r.tag;
@@ -810,7 +810,13 @@ function envioUi(r) {
   const b = $('rEnvio');
   if (!r) { b.hidden = true; $('bEmail').hidden = true; return; }
   b.hidden = false;
-  if (r.teste) { b.className = 'envio aviso'; b.innerHTML = 'Login THP (teste): o pedido não foi registrado nem enviado por e-mail.'; $('bEmail').hidden = true; return; }
+  if (r.teste) {
+    b.className = 'envio aviso'; $('bEmail').hidden = true;
+    b.innerHTML = r.email && r.email.ok
+      ? `🧪 Login THP (teste): o pedido não foi registrado. E-mail de teste enviado só para <b>${esc((r.email.para || []).join(', '))}</b>.`
+      : `🧪 Login THP (teste): o pedido não foi registrado e o e-mail de teste não saiu${r.email && r.email.erro ? ` (${esc(r.email.erro)})` : ''}.`;
+    return;
+  }
   if (r.email && r.email.ok) {
     b.className = 'envio ok';
     b.innerHTML = `✓ Pedido <b>[#${esc(String(r.tag))}]${r.revisao > 1 ? ' R' + r.revisao : ''}</b> enviado por e-mail para vendas@thprep.com.br e para você${ME.email ? ` (${esc(ME.email)})` : ''}, com cópia para a equipe THP.<br><b>Confira o e-mail e responda a todos validando o pedido.</b>`;
