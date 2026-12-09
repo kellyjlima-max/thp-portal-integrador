@@ -34,3 +34,5 @@ Site dos integradores solares da THP Representações (WEG, PI/MA).
 | `CRM_THP_URL` | `https://crm-thp.onrender.com/crm` |
 | `PARCEIRO_PEDIDOS` | `1` libera o Acompanhamento para todos (vazio = só logins da THP) |
 | `PARCEIRO_PEDIDOS_TESTE` | ids de integrador da THP (padrão `1295`) |
+| `ANTHROPIC_API_KEY` | chave da API Anthropic do assistente de dúvidas (a mesma do weg-leads) |
+| `ASSISTENTE_MODELO` | opcional; padrão `claude-haiku-5-5` (o mais econômico) |

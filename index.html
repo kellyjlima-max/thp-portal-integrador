@@ -242,6 +242,16 @@
     </div>
     <div id="vbConteudo"></div>
   </main>
+
+  <!-- ── Assistente de dúvidas ── -->
+  <button class="as-btn" id="asBtn" type="button" title="Dúvidas no preenchimento do pedido">💬 <span>Dúvidas?</span></button>
+  <section class="as-painel" id="asPainel" hidden aria-label="Assistente do portal">
+    <header><b>🤖 Assistente THP</b><span><button type="button" id="asLimpar" title="Nova conversa">↺</button><button type="button" id="asFechar" title="Fechar">✕</button></span></header>
+    <div class="as-msgs" id="asMsgs"></div>
+    <div class="as-sug" id="asSug"></div>
+    <footer><textarea id="asTxt" rows="2" placeholder="Escreva sua dúvida…"></textarea><button type="button" id="asEnviar" class="btn">Enviar</button></footer>
+    <p class="as-aviso">Respostas automáticas sobre o uso do portal. Condições comerciais: fale com a THP.</p>
+  </section>
 </div>
 
 <!-- ── Folha do pedido (só na impressão / PDF) ── -->
@@ -251,5 +261,6 @@
 <script src="/js/app.js"></script>
 <script src="/js/acompanhamento.js"></script>
 <script src="/js/verba.js"></script>
+<script src="/js/assistente.js"></script>
 </body>
 </html>
