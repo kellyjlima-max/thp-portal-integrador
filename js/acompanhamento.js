@@ -284,33 +284,22 @@ function pedirCartaCorrecao(tag, cliente) {
     html: `<p class="nota">Somente para corrigir o <b>endereço</b> na NF${cliente ? ` de <b>${esc(cliente)}</b>` : ''} (cliente pessoa física). Informe o endereço correto:</p>
       <div class="md-grid">
         <label>CEP *<input class="inp" id="ccCep" inputmode="numeric" placeholder="00000-000"></label>
-        <label>UF<input class="inp" id="ccUf" readonly></label>
-        <label class="md-l2">Cidade<input class="inp" id="ccCidade" readonly></label>
+        <label>UF *<input class="inp" id="ccUf" maxlength="2" placeholder="PI"></label>
+        <label class="md-l2">Cidade *<input class="inp" id="ccCidade"></label>
         <label class="md-l3">Rua / logradouro *<input class="inp" id="ccRua"></label>
         <label>Número *<input class="inp" id="ccNum" placeholder="123 ou S/N"></label>
         <label class="md-l2">Bairro *<input class="inp" id="ccBairro"></label>
         <label class="md-l2">Complemento<input class="inp" id="ccComp"></label>
         <label class="md-l4">Observações<input class="inp" id="ccObs" placeholder="opcional"></label>
-      </div><p class="nota" id="ccMsg"></p>`,
+      </div>`,
     aoConfirmar: async () => {
-      const e = { cep: $('ccCep').value.trim(), uf: $('ccUf').value.trim(), cidade: $('ccCidade').value.trim(), rua: $('ccRua').value.trim(),
+      const e = { cep: $('ccCep').value.trim(), uf: $('ccUf').value.trim().toUpperCase(), cidade: $('ccCidade').value.trim(), rua: $('ccRua').value.trim(),
         numero: $('ccNum').value.trim(), bairro: $('ccBairro').value.trim(), complemento: $('ccComp').value.trim() };
-      if (!e.uf || !e.cidade) { $('mdErro').textContent = 'Digite um CEP válido (a cidade e a UF vêm dos Correios).'; return false; }
-      if (!e.rua || !e.numero || !e.bairro) { $('mdErro').textContent = 'Preencha rua, número e bairro.'; return false; }
+      if (e.cep.replace(/\D/g, '').length !== 8) { $('mdErro').textContent = 'CEP com 8 dígitos.'; return false; }
+      if (!/^[A-Z]{2}$/.test(e.uf) || !e.cidade || !e.rua || !e.numero || !e.bairro) { $('mdErro').textContent = 'Preencha CEP, UF, cidade, rua, número e bairro.'; return false; }
+      e.cep = e.cep.replace(/\D/g, '').replace(/^(\d{5})(\d{3})$/, '$1-$2');
       const r = await api('/api/carta_correcao', { method: 'POST', body: JSON.stringify({ tag, endereco: e, obs: $('ccObs').value.trim() }) });
       alert(r.teste ? 'Login THP (teste): a solicitação não foi enviada.' : `Solicitação de carta de correção do pedido [#${tag}] enviada à THP por e-mail. Você está em cópia.`);
     },
   });
-  $('ccCep').onblur = async () => {
-    const cep = $('ccCep').value.replace(/\D/g, '');
-    $('ccUf').value = $('ccCidade').value = ''; $('ccMsg').textContent = '';
-    if (cep.length !== 8) { $('ccMsg').textContent = 'CEP com 8 dígitos.'; return; }
-    try {
-      const d = await fetch(`https://viacep.com.br/ws/${cep}/json/`).then(r => r.json());
-      if (d.erro) { $('ccMsg').textContent = 'CEP não encontrado nos Correios.'; return; }
-      $('ccCep').value = cep.replace(/^(\d{5})(\d{3})$/, '$1-$2'); $('ccUf').value = d.uf; $('ccCidade').value = d.localidade;
-      if (d.logradouro) $('ccRua').value = d.logradouro;
-      if (d.bairro) $('ccBairro').value = d.bairro;
-    } catch (err) { $('ccMsg').textContent = 'Não consegui consultar o CEP agora.'; }
-  };
 }
