@@ -302,3 +302,8 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 @media print { .as-btn, .as-painel { display:none !important; } }
 #soLayoutNota.ok { color:var(--verde); font-weight:600; } #soLayoutNota.neg { color:var(--vermelho); font-weight:600; }
 #soLayout { padding:7px 10px; }
+.envio { margin:8px 0; padding:10px 12px; border-radius:10px; font-size:13px; line-height:1.45; }
+.envio.ok { background:#e6f6ec; border:1px solid #bfe3cc; color:#16613a; }
+.envio.neg { background:#fff4f4; border:1px solid #f3cccc; color:#9b1c1c; }
+.envio.aviso { background:#fff8e1; border:1px solid #f0d58a; color:#7a5a00; }
+@media print { .envio { display:none; } }

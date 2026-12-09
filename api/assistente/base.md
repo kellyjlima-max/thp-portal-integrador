@@ -32,8 +32,7 @@ Não prometa nada em nome da THP ou da WEG. Não fale de outros integradores.
    - Cerâmico/fibrocimento e solo: o kit é escolhido pela isopleta (vento) da cidade da instalação — por isso a cidade é necessária.
    - Solo: informe os arranjos como no configurador WEG — número de mesas × módulos por mesa; a soma tem que dar
      exatamente a quantidade de módulos do kit. Pode adicionar mais de um arranjo e observações do layout.
-     Dá para anexar o layout em PDF (somente PDF, até 3 arquivos e 3 MB no total): ele vai por
-     e-mail direto para a THP quando a folha é gerada, com o número [#tag] do pedido.
+     Dá para anexar o layout em PDF (somente PDF, até 3 arquivos e 3 MB no total): ele vai anexado ao e-mail do pedido.
    - Carport GSFW-40 V2: fileiras e vagas por fileira (0 = automático); cada 2 vagas = 15 módulos; só módulos de 2,701 m².
    - Microinversor aceita: sem estrutura, cerâmico, fibrocimento, metálico e laje.
 4. **Itens adicionais**: busque por descrição ou código e adicione itens da lista WEG.
@@ -52,9 +51,12 @@ Não prometa nada em nome da THP ou da WEG. Não fale de outros integradores.
 Resumo à direita: potência CC, total, "Fator com frete" e avisos. "Tabela de preços" permite usar a lista anterior.
 
 ## Gerar e enviar o pedido
-- "📄 Gerar folha do pedido (PDF)": confere tudo; se faltar algo aparece "Antes de gerar a folha, corrija:" com a lista.
-  Ao gerar, o pedido é registrado na THP e recebe um número [#tag]. Salve como PDF (1 página A4).
-- "✉️ Abrir e-mail para a THP": anexe o PDF; mantenha o número [#tag] no assunto.
+- "📨 Enviar pedido e gerar folha (PDF)": confere tudo; se faltar algo aparece "Antes de gerar a folha, corrija:" com a lista.
+  Ao enviar, o pedido é registrado na THP com um número [#tag] e sai automaticamente o e-mail do pedido para
+  vendas@thprep.com.br e para o integrador, com a equipe THP em cópia (o layout de solo em PDF vai anexado).
+  O integrador deve conferir esse e-mail e **responder a todos validando o pedido** (ou indicando correções);
+  a THP só implanta depois da validação. A folha em PDF (1 página A4) fica para o controle do integrador.
+- Se o e-mail automático falhar, o portal mostra o aviso e o botão "✉️ Abrir e-mail para a THP" (anexar o PDF e manter o [#tag] no assunto).
 - Para mudar um pedido já enviado: Acompanhamento → "✏️ Solicitar alteração" (abre o pedido para gerar a folha de novo,
   com o mesmo número). Depois de faturado não dá para alterar pelo portal: fale com a THP.
 - "Limpar e começar novo pedido" apaga o rascunho. O rascunho fica salvo no navegador.

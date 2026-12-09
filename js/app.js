@@ -684,6 +684,7 @@ function validar() {
     if (!$('dEspJust').value.trim()) { $('dEspJust').classList.add('erro'); erros.push('Negociação especial: informe a justificativa.'); }
   }
   verbaErros(ULTIMO.preco.total).forEach(e => erros.push(e));
+  layoutErros().forEach(e => erros.push(e));
   const bloq = ULTIMO.kit.avisos.filter(a => /não há kit|não há estrutura|não está na lista|Informe a cidade/i.test(a));
   bloq.forEach(a => erros.push(a));
   if (ULTIMO.fr.cd.misturado) erros.push(`Não é possível misturar itens de CDs diferentes no mesmo pedido. CD Pernambuco: ${ULTIMO.fr.cd.nomesPe.join(', ')}. CD Itajaí: ${ULTIMO.fr.cd.nomesItj.join(', ')}. Faça um pedido para cada CD.`);
@@ -736,7 +737,8 @@ function pedidoParaThp(c) {
     numero: numeroPedido(), sistema: st.sistema, descricao: descricaoSistema(), kwp: Math.round(kit.kwp * 100) / 100, modulos: cfg.qtdModulos,
     lista: CAT.lista, frete: ULTIMO.fr.nome, condicao: $('pCond').selectedOptions[0].textContent, desconto: ULTIMO.desc.rotulo,
     negociacaoEspecial: ULTIMO.desc.esp && ULTIMO.desc.extra ? `${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}` : null,
-    total: ULTIMO.totalFinal, totalBruto: Math.round(preco.total * 100) / 100, verba: ULTIMO.verba, obs: $('pObs').value.trim(),
+    total: ULTIMO.totalFinal, totalBruto: Math.round(preco.total * 100) / 100, verba: ULTIMO.verba, obs: $('pObs').value.trim(), estrutura: $('eTipo').selectedOptions[0]?.textContent || '',
+    layoutSolo: $('eTipo').value === 'solo' ? (() => { const l = soloLayout(); return [...l.arr.map(x => `${x.mesas} mesa(s) × ${x.mod} módulos por mesa = ${x.mesas * x.mod} módulos`), ...(l.obs ? ['Obs.: ' + l.obs] : [])]; })() : undefined,
     cliente: { ...c, cnpj: c.pf ? undefined : fDoc(c.cnpj), cpf: c.pf ? fDoc(c.cpf, true) : undefined, cep: fCep(c.cep), telefone: fTel(c.telefone) },
     itens: ULTIMO.linhas.filter(l => l.qtd > 0).map(l => ({ sap: String(l.sap || ''), nome: l.nome, qtd: l.qtd, unit: l.unit, total: l.total })),
     estado: estadoRascunho(),
@@ -746,17 +748,19 @@ let ULTIMO_REG = null;  // { chave, r }: mesmo pedido gerado de novo (folha e e-
 async function registrarNaThp(c) {
   const pedido = TIPO === 'bess' ? pedidoBess(c) : pedidoParaThp(c);
   const tagEnvio = TIPO === 'bess' && /^\d+$/.test($('bProposta').value) ? $('bProposta').value : ALT_TAG;
-  const chave = JSON.stringify({ ...pedido, numero: 0, estado: 0, alt: ALT_TAG });
+  const arqs = layoutAtivo().map(f => f.name + f.size + f.lastModified).join('|');
+  const chave = JSON.stringify({ ...pedido, numero: 0, estado: 0, alt: ALT_TAG, arqs });
   if (ULTIMO_REG && ULTIMO_REG.chave === chave) return ULTIMO_REG.r;
   try {
-    const r = await api('/api/pedido_folha', { method: 'POST', body: JSON.stringify({ tag: tagEnvio, pedido }) });
+    const anexos = await anexosLayout();
+    const r = await api('/api/pedido_folha', { method: 'POST', body: JSON.stringify({ tag: tagEnvio, pedido, anexos }) });
+    envioUi(r);
     if (r.teste) return { teste: true };
     ULTIMA_TAG = r.tag;
-    ULTIMO_REG = { chave: JSON.stringify({ ...pedido, numero: 0, estado: 0, alt: null }), r };
+    ULTIMO_REG = { chave: JSON.stringify({ ...pedido, numero: 0, estado: 0, alt: null, arqs }), r };
     if (r.situacao === 'alteracao_pendente') alert(`Alteração registrada no pedido [#${r.tag}] (R${r.revisao}). Como o pedido já foi implantado na WEG, a THP vai conferir a alteração com a WEG e retorna para você.`);
     marcarAlteracao(null); salvarRascunho();
     if (pedido.verba > 0 || (VERBA && (VERBA.usos || []).some(u => String(u.tag) === String(r.tag)))) carregarVerba();
-    if (TIPO === 'solar') await enviarLayoutSolo(r.tag);
     return r;
   } catch (e) {
     if (e.message === 'login') return null;
@@ -766,35 +770,39 @@ async function registrarNaThp(c) {
 }
 // ── Layout da estrutura de solo: arquivo anexado vai por e-mail à THP (pelo CRM) ao registrar a folha ──
 const LAYOUT_MAX = 3 * 1024 * 1024;
-let LAYOUT_ENVIADO = '';
 const arqLayout = () => [...($('soLayout').files || [])];
 function layoutNota(msg, cls) { const n = $('soLayoutNota'); n.innerHTML = msg; n.className = 'nota eSolo linha-cheia' + (cls ? ' ' + cls : ''); }
 $('soLayout').onchange = () => {
   const fs = arqLayout(), tot = fs.reduce((t, f) => t + f.size, 0);
-  LAYOUT_ENVIADO = '';
-  if (!fs.length) return layoutNota('O layout vai por e-mail direto para a THP quando você gerar a folha do pedido.');
+  if (!fs.length) return layoutNota('O layout vai anexado ao e-mail do pedido para a THP.');
   if (fs.some(f => !/\.pdf$/i.test(f.name))) { $('soLayout').value = ''; return layoutNota('O layout deve ser em PDF. Escolha um arquivo .pdf.', 'neg'); }
   if (fs.length > 3) return layoutNota('Anexe no máximo 3 arquivos.', 'neg');
   if (tot > LAYOUT_MAX) return layoutNota(`Os arquivos somam ${fmt(tot / 1048576, 1)} MB; o limite é 3 MB. Reduza (ex.: PDF ou imagem menor).`, 'neg');
-  layoutNota(`📎 ${fs.map(f => esc(f.name)).join(', ')} (${fmt(tot / 1048576, 1)} MB) — vai por e-mail para a THP ao gerar a folha.`);
+  layoutNota(`📎 ${fs.map(f => esc(f.name)).join(', ')} (${fmt(tot / 1048576, 1)} MB) — vai anexado ao e-mail do pedido.`);
 };
 const lerBase64 = f => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = erro; r.readAsDataURL(f); });
-async function enviarLayoutSolo(tag) {
-  const fs = arqLayout();
-  if ($('eTipo').value !== 'solo' || !fs.length || !tag) return;
-  const chave = tag + '|' + fs.map(f => f.name + f.size + f.lastModified).join('|');
-  if (LAYOUT_ENVIADO === chave) return;
-  if (fs.some(f => !/\.pdf$/i.test(f.name)) || fs.length > 3 || fs.reduce((t, f) => t + f.size, 0) > LAYOUT_MAX) { alert('O layout da estrutura de solo não foi enviado: somente PDF, máximo 3 arquivos e 3 MB. Envie o layout por e-mail à THP com o número [#' + tag + '] no assunto.'); return; }
-  layoutNota('Enviando o layout para a THP…');
-  try {
-    const arquivos = await Promise.all(fs.map(async f => ({ nome: f.name, tipo: f.type || '', base64: await lerBase64(f) })));
-    await api('/api/layout_solo', { method: 'POST', body: JSON.stringify({ tag, arquivos, obs: $('soObs').value.trim() }) });
-    LAYOUT_ENVIADO = chave;
-    layoutNota(`✓ Layout enviado à THP por e-mail no pedido [#${tag}]: ${fs.map(f => esc(f.name)).join(', ')}.`, 'ok');
-  } catch (e) {
-    if (e.message === 'login') return;
-    layoutNota(`O layout não foi enviado: ${esc(e.message)}. Envie por e-mail à THP com [#${tag}] no assunto.`, 'neg');
-    alert(`O layout da estrutura de solo não foi enviado: ${e.message}\n\nEnvie o arquivo por e-mail à THP com o número [#${tag}] no assunto.`);
+const layoutAtivo = () => TIPO === 'solar' && $('eTipo').value === 'solo' ? arqLayout() : [];
+function layoutErros() {
+  const fs = layoutAtivo(), tot = fs.reduce((t, f) => t + f.size, 0);
+  if (fs.some(f => !/\.pdf$/i.test(f.name))) return ['Layout da estrutura de solo: somente PDF.'];
+  if (fs.length > 3) return ['Layout da estrutura de solo: no máximo 3 arquivos.'];
+  if (tot > LAYOUT_MAX) return ['Layout da estrutura de solo: até 3 MB no total.'];
+  return [];
+}
+const anexosLayout = () => Promise.all(layoutAtivo().map(async f => ({ nome: f.name, base64: await lerBase64(f) })));
+function envioUi(r) {
+  const b = $('rEnvio');
+  if (!r) { b.hidden = true; $('bEmail').hidden = true; return; }
+  b.hidden = false;
+  if (r.teste) { b.className = 'envio aviso'; b.innerHTML = 'Login THP (teste): o pedido não foi registrado nem enviado por e-mail.'; $('bEmail').hidden = true; return; }
+  if (r.email && r.email.ok) {
+    b.className = 'envio ok';
+    b.innerHTML = `✓ Pedido <b>[#${esc(String(r.tag))}]${r.revisao > 1 ? ' R' + r.revisao : ''}</b> enviado por e-mail para vendas@thprep.com.br e para você${ME.email ? ` (${esc(ME.email)})` : ''}, com cópia para a equipe THP.<br><b>Confira o e-mail e responda a todos validando o pedido.</b>`;
+    $('bEmail').hidden = true;
+  } else {
+    b.className = 'envio neg';
+    b.innerHTML = `Pedido <b>[#${esc(String(r.tag || ''))}]</b> registrado, mas o e-mail automático não saiu${r.email && r.email.erro ? ` (${esc(r.email.erro)})` : ''}. Use “Abrir e-mail para a THP” e anexe o PDF da folha.`;
+    $('bEmail').hidden = false;
   }
 }
 
@@ -807,7 +815,8 @@ function modoPedido(t) {
   ['cSistema', 'cEstrutura', 'cExtras', 'cPagto', 'cComp'].forEach(id => { if ($(id)) $(id).hidden = bess; });
   document.querySelectorAll('.cfg-resumo .lista-vig, .cfg-resumo .lista-aviso, .cfg-resumo .kpis, .cfg-resumo .inv, .cfg-resumo .fcf, #rAvisos').forEach(x => x.style.display = bess ? 'none' : '');
   $('cBess').hidden = !bess;
-  $('bFolha').textContent = bess ? '📄 Gerar folha do pedido BESS (PDF)' : '📄 Gerar folha do pedido (PDF)';
+  $('bFolha').textContent = bess ? '📨 Enviar pedido BESS e gerar folha (PDF)' : '📨 Enviar pedido e gerar folha (PDF)';
+  envioUi(null);
   if (bess) carregarPropostas();
   salvarRascunho();
 }
@@ -967,7 +976,7 @@ function layoutHtml(cfg, linhas) {
     l.arr.forEach((x, k) => itens.push([`Arranjo ${l.arr.length > 1 ? k + 1 : ''}`.trim(), `${x.mesas} mesa(s) × ${x.mod} módulos por mesa = ${x.mesas * x.mod} módulos`]));
     if (l.obs) itens.push(['Observações do layout', esc(l.obs)]);
     const fs = [...($('soLayout').files || [])];
-    if (fs.length) itens.push(['Arquivo do layout', `${fs.map(f => esc(f.name)).join(', ')} (enviado à THP por e-mail)`]);
+    if (fs.length) itens.push(['Arquivo do layout', `${fs.map(f => esc(f.name)).join(', ')} (anexado ao e-mail do pedido)`]);
   } else if (t === 'carport') {
     const pr = linhas.find(l => /Principal/.test(l.nome)), co = linhas.find(l => /Complementar/.test(l.nome));
     const fil = pr ? pr.qtd : 0, vagas = fil ? 2 * (1 + (co ? co.qtd : 0) / fil) : 0;

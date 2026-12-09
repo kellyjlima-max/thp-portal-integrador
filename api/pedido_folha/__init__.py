@@ -24,7 +24,8 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
         raise Erro(400, "Envio inválido.")
     if eh_thp(p):
         return resposta({"teste": True})
-    d = crm({"acao": "folha", "integradorId": p["id"], "integradorNome": p.get("nome") or "", "tag": corpo.get("tag"), "pedido": corpo.get("pedido")})
+    d = crm({"acao": "folha", "integradorId": p["id"], "integradorNome": p.get("nome") or "", "integradorEmail": p.get("email") or "",
+             "tag": corpo.get("tag"), "pedido": corpo.get("pedido"), "anexos": corpo.get("anexos") or []})
     if d.get("detail") or not d.get("tag"):
         raise Erro(400, d.get("detail") or "Não foi possível registrar o pedido na THP.")
     return resposta(d)
