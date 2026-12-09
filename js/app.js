@@ -793,6 +793,15 @@ $('soLayout').onchange = () => {
 };
 const lerBase64 = f => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = erro; r.readAsDataURL(f); });
 const layoutAtivo = () => TIPO === 'solar' && $('eTipo').value === 'solo' ? arqLayout() : [];
+// Capacidade das baterias pelo código SAP (descrição do material na WEG; a lista mensal não traz)
+const INFO_SAP = {
+  '17590879': 'Li-ion LFP 5,02 kWh',        // SBW CB050 W00
+  '19310622': 'Li-ion LFP 11,52 kWh',       // SBW200 CB115 W00
+  '18667149': 'módulo de bateria 16,07 kWh', // SBW400 B160 W00
+  '18469613': 'módulo de bateria 6,9 kWh',  // LUNA2000-7-E1
+  '18468435': 'controlador 10 kW',          // LUNA2000-10 KW
+  '18666604': 'controlador da bateria LFP', // SBW400 C2400 W00
+};
 // Informação técnica do item, quando a lista WEG permite: corrente do disjuntor (pelo código), potência do
 // inversor e, se a lista trouxer, potência/capacidade da bateria.
 function detalheItem(l) {
@@ -802,6 +811,8 @@ function detalheItem(l) {
   if (m) extra.push(`${m[2]} A · curva ${m[1].toUpperCase()} · ${m[3]} polos`);
   else if ((m = n.match(/^DW[A-Z]?\d+[A-Z](\d+)-(\d)/i))) extra.push(`${m[1]} A · ${m[2]} polos`);
   const c = CAT && CAT.itens.find(x => x.nome === l.nome);
+  const sap = String(l.sap || (c && c.sap) || '');
+  if (INFO_SAP[sap]) extra.push(INFO_SAP[sap]);
   if (c && /inversor/i.test(c.tipo || '') && c.kw) extra.push(`${fmt(c.kw, c.kw % 1 ? 1 : 0)} kW`);
   if (c && /bateria/i.test(c.tipo || '')) {
     if (c.kw) extra.push(`${fmt(c.kw, 1)} kW`);
