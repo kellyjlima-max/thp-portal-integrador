@@ -20,7 +20,16 @@
       "extra": 0,
       "exclusividade": true,
       "obs": "A+20 para pedidos acima de 1MM",
-      "simular": true
+      "simular": true,
+      "emailsPedido": {
+        "para": [
+          "ulisses@estacaosolar.eco.br"
+        ],
+        "cc": [
+          "carol@estacaosolar.eco.br",
+          "carlosfelipe@estacaosolar.eco.br"
+        ]
+      }
     },
     {
       "nome": "Nordeste Energia Solar",
@@ -34,7 +43,13 @@
       "extra": 0,
       "exclusividade": true,
       "obs": "Apresentado fator A+16",
-      "simular": true
+      "simular": true,
+      "emailsPedido": {
+        "para": [
+          "contatonesolar@gmail.com"
+        ],
+        "cc": []
+      }
     },
     {
       "nome": "Cruze Energia",
@@ -48,7 +63,17 @@
       "extra": 0,
       "exclusividade": true,
       "obs": "Apresentado fator A+20",
-      "simular": true
+      "simular": true,
+      "emailsPedido": {
+        "para": [
+          "projetos@energiacruze.com"
+        ],
+        "cc": [
+          "ruanna@energiacruze.com",
+          "clegivaldo@energiacruze.com",
+          "financeiro@energiacruze.com"
+        ]
+      }
     },
     {
       "nome": "Cardoso",
