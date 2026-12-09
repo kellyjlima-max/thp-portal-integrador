@@ -32,6 +32,8 @@ Não prometa nada em nome da THP ou da WEG. Não fale de outros integradores.
    - Cerâmico/fibrocimento e solo: o kit é escolhido pela isopleta (vento) da cidade da instalação — por isso a cidade é necessária.
    - Solo: informe os arranjos como no configurador WEG — número de mesas × módulos por mesa; a soma tem que dar
      exatamente a quantidade de módulos do kit. Pode adicionar mais de um arranjo e observações do layout.
+     Dá para anexar o arquivo do layout (PDF, imagem, DWG/DXF, KMZ ou ZIP, até 3 arquivos e 3 MB no total): ele vai por
+     e-mail direto para a THP quando a folha é gerada, com o número [#tag] do pedido.
    - Carport GSFW-40 V2: fileiras e vagas por fileira (0 = automático); cada 2 vagas = 15 módulos; só módulos de 2,701 m².
    - Microinversor aceita: sem estrutura, cerâmico, fibrocimento, metálico e laje.
 4. **Itens adicionais**: busque por descrição ou código e adicione itens da lista WEG.

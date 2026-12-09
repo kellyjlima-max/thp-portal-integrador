@@ -300,3 +300,5 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .as-painel footer .btn { padding:0 14px; }
 .as-aviso { font-size:10.5px; color:var(--txt3); padding:0 12px 8px; }
 @media print { .as-btn, .as-painel { display:none !important; } }
+#soLayoutNota.ok { color:var(--verde); font-weight:600; } #soLayoutNota.neg { color:var(--vermelho); font-weight:600; }
+#soLayout { padding:7px 10px; }

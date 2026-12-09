@@ -756,6 +756,7 @@ async function registrarNaThp(c) {
     if (r.situacao === 'alteracao_pendente') alert(`Alteração registrada no pedido [#${r.tag}] (R${r.revisao}). Como o pedido já foi implantado na WEG, a THP vai conferir a alteração com a WEG e retorna para você.`);
     marcarAlteracao(null); salvarRascunho();
     if (pedido.verba > 0 || (VERBA && (VERBA.usos || []).some(u => String(u.tag) === String(r.tag)))) carregarVerba();
+    if (TIPO === 'solar') await enviarLayoutSolo(r.tag);
     return r;
   } catch (e) {
     if (e.message === 'login') return null;
@@ -763,6 +764,39 @@ async function registrarNaThp(c) {
     return {};
   }
 }
+// ── Layout da estrutura de solo: arquivo anexado vai por e-mail à THP (pelo CRM) ao registrar a folha ──
+const LAYOUT_MAX = 3 * 1024 * 1024;
+let LAYOUT_ENVIADO = '';
+const arqLayout = () => [...($('soLayout').files || [])];
+function layoutNota(msg, cls) { const n = $('soLayoutNota'); n.innerHTML = msg; n.className = 'nota eSolo linha-cheia' + (cls ? ' ' + cls : ''); }
+$('soLayout').onchange = () => {
+  const fs = arqLayout(), tot = fs.reduce((t, f) => t + f.size, 0);
+  LAYOUT_ENVIADO = '';
+  if (!fs.length) return layoutNota('O layout vai por e-mail direto para a THP quando você gerar a folha do pedido.');
+  if (fs.length > 3) return layoutNota('Anexe no máximo 3 arquivos.', 'neg');
+  if (tot > LAYOUT_MAX) return layoutNota(`Os arquivos somam ${fmt(tot / 1048576, 1)} MB; o limite é 3 MB. Reduza (ex.: PDF ou imagem menor).`, 'neg');
+  layoutNota(`📎 ${fs.map(f => esc(f.name)).join(', ')} (${fmt(tot / 1048576, 1)} MB) — vai por e-mail para a THP ao gerar a folha.`);
+};
+const lerBase64 = f => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = erro; r.readAsDataURL(f); });
+async function enviarLayoutSolo(tag) {
+  const fs = arqLayout();
+  if ($('eTipo').value !== 'solo' || !fs.length || !tag) return;
+  const chave = tag + '|' + fs.map(f => f.name + f.size + f.lastModified).join('|');
+  if (LAYOUT_ENVIADO === chave) return;
+  if (fs.length > 3 || fs.reduce((t, f) => t + f.size, 0) > LAYOUT_MAX) { alert('O layout da estrutura de solo não foi enviado: máximo 3 arquivos e 3 MB. Envie o layout por e-mail à THP com o número [#' + tag + '] no assunto.'); return; }
+  layoutNota('Enviando o layout para a THP…');
+  try {
+    const arquivos = await Promise.all(fs.map(async f => ({ nome: f.name, tipo: f.type || '', base64: await lerBase64(f) })));
+    await api('/api/layout_solo', { method: 'POST', body: JSON.stringify({ tag, arquivos, obs: $('soObs').value.trim() }) });
+    LAYOUT_ENVIADO = chave;
+    layoutNota(`✓ Layout enviado à THP por e-mail no pedido [#${tag}]: ${fs.map(f => esc(f.name)).join(', ')}.`, 'ok');
+  } catch (e) {
+    if (e.message === 'login') return;
+    layoutNota(`O layout não foi enviado: ${esc(e.message)}. Envie por e-mail à THP com [#${tag}] no assunto.`, 'neg');
+    alert(`O layout da estrutura de solo não foi enviado: ${e.message}\n\nEnvie o arquivo por e-mail à THP com o número [#${tag}] no assunto.`);
+  }
+}
+
 // ── BESS: pedido a partir da proposta aprovada (sem configurador) ──
 let TIPO = 'solar', PROPOSTAS = null, BESS_PROP_SALVA = '';
 const valorBr = s => Number(String(s || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
@@ -931,6 +965,8 @@ function layoutHtml(cfg, linhas) {
     const l = soloLayout();
     l.arr.forEach((x, k) => itens.push([`Arranjo ${l.arr.length > 1 ? k + 1 : ''}`.trim(), `${x.mesas} mesa(s) × ${x.mod} módulos por mesa = ${x.mesas * x.mod} módulos`]));
     if (l.obs) itens.push(['Observações do layout', esc(l.obs)]);
+    const fs = [...($('soLayout').files || [])];
+    if (fs.length) itens.push(['Arquivo do layout', `${fs.map(f => esc(f.name)).join(', ')} (enviado à THP por e-mail)`]);
   } else if (t === 'carport') {
     const pr = linhas.find(l => /Principal/.test(l.nome)), co = linhas.find(l => /Complementar/.test(l.nome));
     const fil = pr ? pr.qtd : 0, vagas = fil ? 2 * (1 + (co ? co.qtd : 0) / fil) : 0;
