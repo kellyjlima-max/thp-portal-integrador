@@ -8,7 +8,7 @@ const AS = { msgs: [], ocupado: false };
 const SUGESTOES = {
   pedido: ['Como escolho a estrutura de solo?', 'Qual região do telhado devo marcar?', 'Por que não consigo gerar a folha?', 'Como uso a verba de marketing?'],
   bess: ['Como preencho o pedido de BESS?', 'A proposta não aparece na lista', 'Quais dados do cliente são obrigatórios?'],
-  acomp: ['Como altero um pedido já enviado?', 'O que significa cada situação?', 'Como cancelo um pedido?'],
+  acomp: ['Como altero um pedido já enviado?', 'Como peço carta de correção?', 'O que significa cada situação?'],
   verba: ['Como funciona a verba de marketing?', 'Até quando posso usar meus créditos?', 'Por que a verba está reservada?'],
 };
 const txt = id => { const e = $(id); return e ? e.innerText.replace(/\s+/g, ' ').trim() : ''; };

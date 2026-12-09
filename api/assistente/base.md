@@ -57,8 +57,12 @@ Resumo à direita: potência CC, total, "Fator com frete" e avisos. "Tabela de p
   O integrador deve conferir esse e-mail e **responder a todos validando o pedido** (ou indicando correções);
   a THP só implanta depois da validação. A folha em PDF (1 página A4) fica para o controle do integrador.
 - Se o e-mail automático falhar, o portal mostra o aviso e o botão "✉️ Abrir e-mail para a THP" (anexar o PDF e manter o [#tag] no assunto).
-- Para mudar um pedido já enviado: Acompanhamento → "✏️ Solicitar alteração" (abre o pedido para gerar a folha de novo,
-  com o mesmo número). Depois de faturado não dá para alterar pelo portal: fale com a THP.
+- Para mudar um pedido já enviado (aba Acompanhamento):
+  - Sem OV ainda: "✏️ Editar pedido" — abre o pedido para editar e enviar de novo, com o mesmo número.
+  - OV já implantada (ainda não faturada): "✏️ Solicitar alteração" — exige justificativa, porque a THP precisa
+    cancelar a OV e implantar novamente.
+  - Já faturado (NF emitida): só "📝 Solicitar carta de correção (endereço)", e somente para cliente pessoa física —
+    informa o endereço correto (CEP, rua, número, bairro). Qualquer outra mudança após o faturamento: falar com a THP.
 - "Limpar e começar novo pedido" apaga o rascunho. O rascunho fica salvo no navegador.
 
 ## Novo pedido BESS
@@ -76,4 +80,4 @@ A THP cadastra o cliente e a WEG reserva o equipamento no lote de produção.
 
 ## Acompanhamento
 Mostra cada pedido com OVs, situação (aberto, faturado parcial, faturado, entregue, cancelado) e valores.
-Pedido ainda não faturado pode ser alterado pelo integrador ("✏️ Solicitar alteração"). Cancelamento: pedir à THP.
+Alteração e carta de correção: veja "Gerar e enviar o pedido". Cancelamento: pedir à THP.

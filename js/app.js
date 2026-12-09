@@ -662,6 +662,7 @@ function validar() {
     if (!(valorBr($('bValor').value) > 0)) marca('bValor', 'Valor aprovado do BESS.');
     if (!$('bCond').value.trim()) marca('bCond', 'Condição de pagamento aprovada.');
     if (!$('bResp').value.trim()) marca('bResp', 'Responsável pela aprovação no cliente.');
+    justErros().forEach(e => erros.push(e));
     $('rErros').innerHTML = erros.length ? `<b>Antes de gerar a folha, corrija:</b><ul>${erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : '';
     if (erros.length) { const p = document.querySelector('.inp.erro'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     return erros.length ? null : c;
@@ -684,6 +685,7 @@ function validar() {
     if (!$('dEspJust').value.trim()) { $('dEspJust').classList.add('erro'); erros.push('Negociação especial: informe a justificativa.'); }
   }
   verbaErros(ULTIMO.preco.total).forEach(e => erros.push(e));
+  justErros().forEach(e => erros.push(e));
   layoutErros().forEach(e => erros.push(e));
   const bloq = ULTIMO.kit.avisos.filter(a => /não há kit|não há estrutura|não está na lista|Informe a cidade/i.test(a));
   bloq.forEach(a => erros.push(a));
@@ -708,24 +710,31 @@ function descricaoSistema() {
   return 'Kit Inversor String';
 }
 // ── Pedido registrado na THP (CRM): número [#tag] e alterações ──
-let ALT_TAG = null, ULTIMA_TAG = null;
-function marcarAlteracao(tag, rev) {
+let ALT_TAG = null, ULTIMA_TAG = null, ALT_OV = '', ALT_JUST = '';
+function marcarAlteracao(tag, rev, impl) {
   ALT_TAG = tag ? String(tag).replace(/\D/g, '') : null;
+  ALT_OV = ALT_TAG && impl ? String(impl.ovs || 'implantada') : '';
+  ALT_JUST = ALT_OV ? String(impl.just || '') : '';
   const box = $('altBox');
   if (!box) return;
   box.hidden = !ALT_TAG;
-  box.innerHTML = ALT_TAG ? `✏️ <b>Alteração do pedido [#${ALT_TAG}]</b>${rev ? ` (última versão R${rev})` : ''}: ao gerar a folha, ela substitui a anterior. <button class="lnk" id="bAltCancela" type="button">Não é alteração (pedido novo)</button>` : '';
+  box.innerHTML = !ALT_TAG ? '' : ALT_OV
+    ? `✏️ <b>Alteração do pedido [#${ALT_TAG}]</b>${rev ? ` (última versão R${rev})` : ''} — já implantado (OV ${esc(ALT_OV)}): a THP vai cancelar a OV e implantar novamente.
+       <label class="alt-just">Justificativa da alteração *<textarea class="inp" id="altJust" rows="2">${esc(ALT_JUST)}</textarea></label>
+       <button class="lnk" id="bAltCancela" type="button">Não é alteração (pedido novo)</button>`
+    : `✏️ <b>Alteração do pedido [#${ALT_TAG}]</b>${rev ? ` (última versão R${rev})` : ''}: ao enviar, a nova folha substitui a anterior. <button class="lnk" id="bAltCancela" type="button">Não é alteração (pedido novo)</button>`;
   if (ALT_TAG) $('bAltCancela').onclick = () => { marcarAlteracao(null); salvarRascunho(); };
+  if (ALT_OV) $('altJust').oninput = e => { ALT_JUST = e.target.value; e.target.classList.remove('erro'); salvarRascunho(); };
 }
-async function solicitarAlteracao(tag) {
+async function solicitarAlteracao(tag, impl) {
   try {
     const f = await api('/api/pedido_folha?tag=' + encodeURIComponent(tag));
     if (f.pedido && f.pedido.estado) restaurarRascunho(f.pedido.estado);
-    marcarAlteracao(tag, f.revisao);
+    marcarAlteracao(tag, f.revisao, impl);
   } catch (e) {
     if (e.message === 'login') return;
     if (!confirm(`Não encontrei a folha do pedido [#${tag}] no portal (${e.message}). Montar a alteração a partir do formulário atual?`)) return;
-    marcarAlteracao(tag);
+    marcarAlteracao(tag, null, impl);
   }
   document.querySelector('.aba[data-aba="pedido"]').click();
   calcular(); salvarRascunho();
@@ -737,7 +746,7 @@ function pedidoParaThp(c) {
     numero: numeroPedido(), sistema: st.sistema, descricao: descricaoSistema(), kwp: Math.round(kit.kwp * 100) / 100, modulos: cfg.qtdModulos,
     lista: CAT.lista, frete: ULTIMO.fr.nome, condicao: $('pCond').selectedOptions[0].textContent, desconto: ULTIMO.desc.rotulo,
     negociacaoEspecial: ULTIMO.desc.esp && ULTIMO.desc.extra ? `${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}` : null,
-    total: ULTIMO.totalFinal, totalBruto: Math.round(preco.total * 100) / 100, verba: ULTIMO.verba, obs: $('pObs').value.trim(), estrutura: $('eTipo').selectedOptions[0]?.textContent || '',
+    total: ULTIMO.totalFinal, totalBruto: Math.round(preco.total * 100) / 100, verba: ULTIMO.verba, obs: $('pObs').value.trim(), justificativa: ALT_OV ? ALT_JUST.trim() : undefined, estrutura: $('eTipo').selectedOptions[0]?.textContent || '',
     layoutSolo: $('eTipo').value === 'solo' ? (() => { const l = soloLayout(); return [...l.arr.map(x => `${x.mesas} mesa(s) × ${x.mod} módulos por mesa = ${x.mesas * x.mod} módulos`), ...(l.obs ? ['Obs.: ' + l.obs] : [])]; })() : undefined,
     cliente: { ...c, cnpj: c.pf ? undefined : fDoc(c.cnpj), cpf: c.pf ? fDoc(c.cpf, true) : undefined, cep: fCep(c.cep), telefone: fTel(c.telefone) },
     itens: ULTIMO.linhas.filter(l => l.qtd > 0).map(l => ({ sap: String(l.sap || ''), nome: l.nome, qtd: l.qtd, unit: l.unit, total: l.total })),
@@ -782,6 +791,11 @@ $('soLayout').onchange = () => {
 };
 const lerBase64 = f => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = erro; r.readAsDataURL(f); });
 const layoutAtivo = () => TIPO === 'solar' && $('eTipo').value === 'solo' ? arqLayout() : [];
+function justErros() {
+  if (!ALT_TAG || !ALT_OV || ALT_JUST.trim().length >= 5) return [];
+  if ($('altJust')) $('altJust').classList.add('erro');
+  return [`Pedido [#${ALT_TAG}] já implantado: informe a justificativa da alteração.`];
+}
 function layoutErros() {
   const fs = layoutAtivo(), tot = fs.reduce((t, f) => t + f.size, 0);
   if (fs.some(f => !/\.pdf$/i.test(f.name))) return ['Layout da estrutura de solo: somente PDF.'];
@@ -844,7 +858,7 @@ function pedidoBess(c) {
   return {
     tipo: 'bess', numero: numeroPedido(), sistema: 'bess', descricao: 'BESS', cotacao: $('bCotacao').value.trim(), ordemCompra: $('bOC').value.trim(),
     responsavel: $('bResp').value.trim(), condicao: $('bCond').value.trim(), total: Math.round(valorBr($('bValor').value) * 100) / 100,
-    obs: $('bObs').value.trim(), itens: [], estado: estadoRascunho(),
+    obs: $('bObs').value.trim(), itens: [], estado: estadoRascunho(), justificativa: ALT_OV ? ALT_JUST.trim() : undefined,
     cliente: { ...c, cnpj: c.pf ? undefined : fDoc(c.cnpj), cpf: c.pf ? fDoc(c.cpf, true) : undefined, cep: fCep(c.cep), telefone: fTel(c.telefone) },
   };
 }
@@ -858,6 +872,7 @@ function folhaBess(c, reg) {
       ['E-mail de contato', c.email], ['E-mail para XML da NF', c.emailXml], ['Telefone para agendar a entrega', fTel(c.telefone)],
       ['Entrega', c.entrega === 'integrador' ? 'No endereço do integrador (combinar com a transportadora)' : 'No endereço do cliente'], ['Zona rural', c.rural ? 'Sim — estrada de chão' : 'Não']]);
   if (c.outroLocal) dados.push(['Local da instalação', `${c.cidadeInst} - ${c.ufInst}`]);
+  if (ALT_OV && ALT_JUST.trim()) dados.push(['Justificativa da alteração', ALT_JUST.trim()]);
   const prop = [['Cotação / proposta aprovada', $('bCotacao').value.trim()], ['Valor aprovado', brl(valorBr($('bValor').value))],
     ['Condição de pagamento aprovada', $('bCond').value.trim()], ['Ordem de compra / nº do pedido', $('bOC').value.trim() || '–'], ['Responsável pela aprovação', $('bResp').value.trim()]];
   const obs = $('bObs').value.trim();
@@ -911,6 +926,7 @@ async function gerarFolha() {
   if (ULTIMO.desc.esp && ULTIMO.desc.extra) dados.push(['Negociação especial', `${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}`]);
   if (ULTIMO.verba > 0) dados.push(['Verba de marketing (WEG)', `${brl(ULTIMO.verba)} — ${fmt(ULTIMO.verba / preco.total * 100, 2)}% do total de ${brl(preco.total)}`]);
   if (c.outroLocal) dados.push(['Local da instalação', `${c.cidadeInst} - ${c.ufInst}`]);
+  if (ALT_OV && ALT_JUST.trim()) dados.push(['Justificativa da alteração', ALT_JUST.trim()]);
   const obs = $('pObs').value.trim();
   const avisos = kit.avisos.filter(a => !/^A montagem|^A quantidade de cabo/.test(a));
   $('folha').innerHTML = `
@@ -1033,12 +1049,12 @@ function estadoRascunho() {
 }
 function salvarRascunho() {
   if (!CAT) return;
-  try { localStorage.setItem(RASCUNHO, JSON.stringify({ ...estadoRascunho(), altTag: ALT_TAG })); } catch (e) { /* sem armazenamento: segue sem rascunho */ }
+  try { localStorage.setItem(RASCUNHO, JSON.stringify({ ...estadoRascunho(), altTag: ALT_TAG, altOv: ALT_OV, altJust: ALT_JUST })); } catch (e) { /* sem armazenamento: segue sem rascunho */ }
 }
 function restaurarRascunho(obj) {
   let r = obj || null;
   if (!r) try { r = JSON.parse(localStorage.getItem(RASCUNHO) || 'null'); } catch (e) { r = null; }
-  if (!obj && r && r.altTag) marcarAlteracao(r.altTag);
+  if (!obj && r && r.altTag) marcarAlteracao(r.altTag, null, r.altOv ? { ovs: r.altOv, just: r.altJust } : null);
   if (!r) return;
   document.querySelector(`input[name=tipoCli][value=${r.tipoCli}]`).checked = true;
   Object.entries(r.campos || {}).forEach(([k, v]) => {

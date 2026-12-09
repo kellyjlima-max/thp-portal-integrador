@@ -135,7 +135,12 @@ async function renderPedidos() {
     window.onresize = ajusta;
   }
   document.querySelectorAll('.pd-visao [data-visao]').forEach(b => b.onclick = () => { pdVisao = b.dataset.visao; renderPedidos(); });
-  document.querySelectorAll('.pd-alterar[data-tag]').forEach(b => b.onclick = (e) => { e.stopPropagation(); solicitarAlteracao(b.dataset.tag); });
+  document.querySelectorAll('.pd-alterar[data-tag]').forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    if (b.dataset.modo === 'implantado') pedirJustificativa(b.dataset.tag, b.dataset.ovs);
+    else solicitarAlteracao(b.dataset.tag);
+  });
+  document.querySelectorAll('.pd-cc[data-tag]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirCartaCorrecao(b.dataset.tag, b.dataset.cliente); });
   document.querySelectorAll('.pd-acao[data-situacao]').forEach(b => b.onclick = async (e) => {
     e.stopPropagation();
     const cancelar = b.dataset.situacao === 'cancelar', p = PEDIDOS.find(x => String(x.id) === b.dataset.id);
@@ -222,8 +227,90 @@ function cardPedido(p) {
       ${pagoPedido(p) ? `<div style="font-size:12px;color:#12a150;margin-top:4px">💳 Comprovante de pagamento recebido${p.pagamentoEm ? ' em ' + fData(p.pagamentoEm) : ''}</div>` : ''}
       ${!canc && n === 3 && prev && prev.slice(0, 10) >= new Date().toLocaleDateString('sv-SE') ? `<div style="font-size:12px;color:var(--txt2);margin-top:4px">Previsão de faturamento: <b>${fData(prev)}</b></div>` : ''}
       ${ovHtml}${ovEmailHtml}${nfHtml}
-      ${!canc && n < 4 ? `<div style="margin-top:8px"><button class="pd-alterar" data-tag="${esc(String(p.id))}" type="button" title="Abre o pedido em Novo pedido para você alterar e gerar a folha de novo (mesmo número)">✏️ Solicitar alteração</button></div>` : ''}
+      ${botoesAlteracao(p, n, canc, linhasOv.filter(o => !ehCanc(o)).map(o => o.ov))}
       ${!ovHtml && !ovEmailHtml && !nfHtml ? '<div style="font-size:12px;color:var(--txt3);margin-top:8px">A OV aparece aqui assim que o pedido for implantado na WEG.</div>' : ''}
     </div>`;
 }
 
+
+// ── Alteração / carta de correção ──
+// sem OV: edita o pedido · OV implantada (ainda não faturada): alteração com justificativa (a OV é cancelada e implantada de novo)
+// faturado: só carta de correção de endereço, e só para cliente pessoa física
+function botoesAlteracao(p, n, canc, ovs) {
+  if (canc) return '';
+  const tag = esc(String(p.id));
+  if (n === 0 && !ovs.length)
+    return `<div class="pd-alt"><button class="pd-alterar" data-tag="${tag}" type="button" title="Abre o pedido em Novo pedido para você editar e enviar de novo (mesmo número)">✏️ Editar pedido</button></div>`;
+  if (n < 4)
+    return `<div class="pd-alt"><button class="pd-alterar" data-modo="implantado" data-ovs="${esc(ovs.join(', '))}" data-tag="${tag}" type="button" title="Pedido já implantado: a alteração exige justificativa">✏️ Solicitar alteração</button>
+      <small>OV já implantada: a alteração precisa de justificativa (a OV é cancelada e implantada novamente).</small></div>`;
+  if (p.pf)
+    return `<div class="pd-alt"><button class="pd-cc" data-tag="${tag}" data-cliente="${esc(p.cliente || '')}" type="button">📝 Solicitar carta de correção (endereço)</button>
+      <small>Pedido faturado: pelo portal só é possível corrigir o endereço da NF (cliente pessoa física).</small></div>`;
+  return '<div class="pd-alt"><small>Pedido faturado: alterações só com a THP.</small></div>';
+}
+
+function abrirModal({ titulo, html, ok, aoConfirmar }) {
+  $('mdTit').textContent = titulo; $('mdCorpo').innerHTML = html; $('mdErro').textContent = ''; $('mdOk').textContent = ok || 'Confirmar';
+  $('mdFundo').hidden = false;
+  const fechar = () => { $('mdFundo').hidden = true; };
+  $('mdCancelar').onclick = fechar;
+  $('mdFundo').onclick = e => { if (e.target === $('mdFundo')) fechar(); };
+  $('mdOk').onclick = async () => {
+    $('mdErro').textContent = ''; $('mdOk').disabled = true;
+    try { if (await aoConfirmar() !== false) fechar(); }
+    catch (e) { if (e.message !== 'login') $('mdErro').textContent = e.message; }
+    finally { $('mdOk').disabled = false; }
+  };
+  const f = $('mdCorpo').querySelector('textarea, input'); if (f) f.focus();
+}
+
+function pedirJustificativa(tag, ovs) {
+  abrirModal({
+    titulo: `Alterar o pedido [#${tag}]`, ok: 'Continuar para a alteração',
+    html: `<p class="nota">Este pedido já foi implantado na WEG${ovs ? ` (OV ${esc(ovs)})` : ''}. Para alterar, a THP precisa <b>cancelar a OV e implantar novamente</b>.</p>
+      <label>Justificativa da alteração *<textarea class="inp" id="mdJust" rows="3" placeholder="ex.: cliente pediu troca do inversor; endereço de entrega mudou…"></textarea></label>`,
+    aoConfirmar: async () => {
+      const just = $('mdJust').value.trim();
+      if (just.length < 5) { $('mdErro').textContent = 'Escreva a justificativa da alteração.'; return false; }
+      await solicitarAlteracao(tag, { ovs, just });
+    },
+  });
+}
+
+function pedirCartaCorrecao(tag, cliente) {
+  abrirModal({
+    titulo: `Carta de correção — pedido [#${tag}]`, ok: 'Enviar solicitação à THP',
+    html: `<p class="nota">Somente para corrigir o <b>endereço</b> na NF${cliente ? ` de <b>${esc(cliente)}</b>` : ''} (cliente pessoa física). Informe o endereço correto:</p>
+      <div class="md-grid">
+        <label>CEP *<input class="inp" id="ccCep" inputmode="numeric" placeholder="00000-000"></label>
+        <label>UF<input class="inp" id="ccUf" readonly></label>
+        <label class="md-l2">Cidade<input class="inp" id="ccCidade" readonly></label>
+        <label class="md-l3">Rua / logradouro *<input class="inp" id="ccRua"></label>
+        <label>Número *<input class="inp" id="ccNum" placeholder="123 ou S/N"></label>
+        <label class="md-l2">Bairro *<input class="inp" id="ccBairro"></label>
+        <label class="md-l2">Complemento<input class="inp" id="ccComp"></label>
+        <label class="md-l4">Observações<input class="inp" id="ccObs" placeholder="opcional"></label>
+      </div><p class="nota" id="ccMsg"></p>`,
+    aoConfirmar: async () => {
+      const e = { cep: $('ccCep').value.trim(), uf: $('ccUf').value.trim(), cidade: $('ccCidade').value.trim(), rua: $('ccRua').value.trim(),
+        numero: $('ccNum').value.trim(), bairro: $('ccBairro').value.trim(), complemento: $('ccComp').value.trim() };
+      if (!e.uf || !e.cidade) { $('mdErro').textContent = 'Digite um CEP válido (a cidade e a UF vêm dos Correios).'; return false; }
+      if (!e.rua || !e.numero || !e.bairro) { $('mdErro').textContent = 'Preencha rua, número e bairro.'; return false; }
+      const r = await api('/api/carta_correcao', { method: 'POST', body: JSON.stringify({ tag, endereco: e, obs: $('ccObs').value.trim() }) });
+      alert(r.teste ? 'Login THP (teste): a solicitação não foi enviada.' : `Solicitação de carta de correção do pedido [#${tag}] enviada à THP por e-mail. Você está em cópia.`);
+    },
+  });
+  $('ccCep').onblur = async () => {
+    const cep = $('ccCep').value.replace(/\D/g, '');
+    $('ccUf').value = $('ccCidade').value = ''; $('ccMsg').textContent = '';
+    if (cep.length !== 8) { $('ccMsg').textContent = 'CEP com 8 dígitos.'; return; }
+    try {
+      const d = await fetch(`https://viacep.com.br/ws/${cep}/json/`).then(r => r.json());
+      if (d.erro) { $('ccMsg').textContent = 'CEP não encontrado nos Correios.'; return; }
+      $('ccCep').value = cep.replace(/^(\d{5})(\d{3})$/, '$1-$2'); $('ccUf').value = d.uf; $('ccCidade').value = d.localidade;
+      if (d.logradouro) $('ccRua').value = d.logradouro;
+      if (d.bairro) $('ccBairro').value = d.bairro;
+    } catch (err) { $('ccMsg').textContent = 'Não consegui consultar o CEP agora.'; }
+  };
+}
