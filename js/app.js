@@ -718,11 +718,13 @@ function marcarAlteracao(tag, rev, impl) {
   const box = $('altBox');
   if (!box) return;
   box.hidden = !ALT_TAG;
-  box.innerHTML = !ALT_TAG ? '' : ALT_OV
-    ? `✏️ <b>Alteração do pedido [#${ALT_TAG}]</b>${rev ? ` (última versão R${rev})` : ''} — já implantado (OV ${esc(ALT_OV)}): a THP vai cancelar a OV e implantar novamente.
-       <label class="alt-just">Justificativa da alteração *<textarea class="inp" id="altJust" rows="2">${esc(ALT_JUST)}</textarea></label>
-       <button class="lnk" id="bAltCancela" type="button">Não é alteração (pedido novo)</button>`
-    : `✏️ <b>Alteração do pedido [#${ALT_TAG}]</b>${rev ? ` (última versão R${rev})` : ''}: ao enviar, a nova folha substitui a anterior. <button class="lnk" id="bAltCancela" type="button">Não é alteração (pedido novo)</button>`;
+  box.innerHTML = !ALT_TAG ? '' : `<div class="alt-box">
+      <p>✏️ <b>Alteração do pedido [#${ALT_TAG}]</b>${rev ? ` · última versão R${rev}` : ''}</p>
+      ${ALT_OV
+        ? `<p>Pedido já implantado (OV ${esc(ALT_OV)}): a THP vai cancelar a OV e implantar novamente.</p>
+           <label class="alt-just">Justificativa da alteração *<textarea class="inp" id="altJust" rows="2">${esc(ALT_JUST)}</textarea></label>`
+        : '<p>Ao enviar, a nova folha substitui a anterior (mesmo número).</p>'}
+      <button class="lnk" id="bAltCancela" type="button">Não é alteração (pedido novo)</button></div>`;
   if (ALT_TAG) $('bAltCancela').onclick = () => { marcarAlteracao(null); salvarRascunho(); };
   if (ALT_OV) $('altJust').oninput = e => { ALT_JUST = e.target.value; e.target.classList.remove('erro'); salvarRascunho(); };
 }
