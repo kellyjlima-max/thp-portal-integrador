@@ -10,8 +10,10 @@ const VERBA_LIMITE = 0.02;
 const r2v = v => Math.round((+v || 0) * 100) / 100;
 let VERBA = null;   // extrato do próprio login (usado no pedido); equipe THP recebe o resumo e não tem saldo próprio
 let vbComo = '';    // equipe THP: integrador aberto na aba
-const ANO_ATUAL = new Date().getFullYear();
-$('vbAnoTxt').textContent = ANO_ATUAL;
+// Créditos de um ano valem até 10/02 do ano seguinte (usos até 10/02 consomem a verba do ano anterior)
+const ANO_ATUAL = (() => { const h = new Date(), a = h.getFullYear(); return (h.getMonth() === 0 || (h.getMonth() === 1 && h.getDate() <= 10)) ? a - 1 : a; })();
+const validade = a => `10/02/${a + 1}`;
+$('vbAnoTxt').textContent = `a verba de ${ANO_ATUAL}`;
 $('vbAno').onchange = () => abrirVerba();
 
 async function carregarVerba() {
@@ -26,7 +28,7 @@ function verbaDisponivel() {
   if (!VERBA || !VERBA.totais) return null;
   // alteração de pedido: a verba já reservada nele volta para a conta
   const doPedido = ALT_TAG ? (VERBA.usos || []).filter(u => !u.manual && String(u.tag) === String(ALT_TAG) && u.situacao !== 'estornado').reduce((t, u) => t + u.valor, 0) : 0;
-  return r2v(VERBA.totais.disponivel + doPedido);
+  return r2v((VERBA.vigente || VERBA.totais).disponivel + doPedido);
 }
 function verbaUi(totalBruto) {
   const usar = $('vUsar').checked;
@@ -83,20 +85,21 @@ async function abrirVerba() {
   if (d.resumo) box.querySelectorAll('[data-vbi]').forEach(tr => tr.onclick = () => { vbComo = tr.dataset.vbi; abrirVerba(); });
   else ligarExtrato(d, thp);
 }
-const noAno = () => $('vbAno').checked ? ` em ${ANO_ATUAL}` : '';
-const kpisVerba = (t, acum) => `<div class="vb-kpis">
+const noAno = () => $('vbAno').checked ? ` (verba ${ANO_ATUAL})` : '';
+const kpisVerba = (t, agora) => `<div class="vb-kpis">
   <div><small>Aprovado pela WEG${noAno()}</small><b>${brl(t.aprovado)}</b></div>
   <div><small>Utilizado${noAno()} (com OV)</small><b>${brl(t.utilizado)}</b></div>
   <div><small>Reservado${noAno()} (pedidos sem OV)</small><b>${brl(t.reservado)}</b></div>
-  <div class="disp ${t.disponivel > 0 ? '' : 'zero'}"><small>${$('vbAno').checked ? `Saldo de ${ANO_ATUAL} (créditos − usos do ano)` : 'Disponível'}</small><b>${brl(t.disponivel)}</b></div></div>`
-  + (acum != null && $('vbAno').checked ? `<p class="vb-acum">Saldo acumulado (todos os anos), que vale para usar nos pedidos: <b class="${acum > 0 ? 'ok' : 'neg'}">${brl(acum)}</b> · Usos de janeiro contam na verba do ano anterior.</p>` : '');
+  <div class="disp ${t.disponivel > 0 ? '' : 'zero'}"><small>${$('vbAno').checked ? `Disponível (verba ${ANO_ATUAL})` : 'Saldo histórico (todos os anos)'}</small><b>${brl(t.disponivel)}</b></div></div>`
+  + `<p class="vb-acum">${!$('vbAno').checked && agora != null ? `Disponível para usar agora: <b class="${agora > 0 ? 'ok' : 'neg'}">${brl(agora)}</b> (verba ${ANO_ATUAL}). ` : ''}`
+  + `Os créditos de ${ANO_ATUAL} podem ser usados até <b>${validade(ANO_ATUAL)}</b>; usos até 10/02 consomem a verba do ano anterior e a sobra de um ano não passa para o seguinte.</p>`;
 function resumoVerbaHtml(rs) {
   if (!rs.length) return '<div class="card"><p class="nota">Nenhuma verba lançada ainda. Escolha o integrador acima para lançar o primeiro crédito aprovado pela WEG.</p></div>';
   const soma = k => rs.reduce((t, r) => t + r[k], 0);
   const ano = $('vbAno').checked;
-  return kpisVerba({ aprovado: soma('aprovado'), utilizado: soma('utilizado'), reservado: soma('reservado'), disponivel: soma('disponivel') }, ano ? soma('acumulado') : null)
-    + `<div class="card"><table class="vb-tab"><thead><tr><th>Integrador</th><th class="v">Aprovado</th><th class="v">Utilizado</th><th class="v">Reservado</th><th class="v">${ano ? `Saldo ${ANO_ATUAL}` : 'Disponível'}</th>${ano ? '<th class="v">Saldo acumulado</th>' : ''}</tr></thead>
-    <tbody>${rs.map(r => `<tr class="clic" data-vbi="${r.id}"><td>${esc(r.nome)}</td><td class="v">${brl(r.aprovado)}</td><td class="v">${brl(r.utilizado)}</td><td class="v">${brl(r.reservado)}</td><td class="v"><b>${brl(r.disponivel)}</b></td>${ano ? `<td class="v">${brl(r.acumulado)}</td>` : ''}</tr>`).join('')}</tbody></table>
+  return kpisVerba({ aprovado: soma('aprovado'), utilizado: soma('utilizado'), reservado: soma('reservado'), disponivel: soma('disponivel') }, ano ? null : soma('vigente'))
+    + `<div class="card"><table class="vb-tab"><thead><tr><th>Integrador</th><th class="v">Aprovado</th><th class="v">Utilizado</th><th class="v">Reservado</th><th class="v">${ano ? `Disponível (verba ${ANO_ATUAL})` : 'Saldo histórico'}</th>${ano ? '' : '<th class="v">Disponível agora</th>'}</tr></thead>
+    <tbody>${rs.map(r => `<tr class="clic" data-vbi="${r.id}"><td>${esc(r.nome)}</td><td class="v">${brl(r.aprovado)}</td><td class="v">${brl(r.utilizado)}</td><td class="v">${brl(r.reservado)}</td><td class="v"><b>${brl(r.disponivel)}</b></td>${ano ? '' : `<td class="v"><b>${brl(r.vigente)}</b></td>`}</tr>`).join('')}</tbody></table>
     <p class="nota">Clique no integrador para ver o extrato e lançar créditos.</p></div>`;
 }
 function extratoHtml(d, thp) {
@@ -116,7 +119,7 @@ function extratoHtml(d, thp) {
     const ped = u.manual ? esc(u.referencia || 'Uso anterior ao portal') : `[#${u.tag}] ${esc(u.cliente || u.titulo || '')}`;
     return `<tr class="${u.situacao === 'estornado' ? 'fora' : ''}"><td>${fData(u.data)}</td><td>${ped}${u.obs ? `<small>${esc(u.obs)}</small>` : ''}</td><td>${esc(u.ovs || '–')}</td><td class="v">${brl(u.valor)}</td><td><span class="vb-sit ${cls}">${txt}</span></td><td>${del(u, u.manual)}</td></tr>`;
   }).join('') : `<tr><td colspan="6" class="nota">Nenhum uso${noAno()}.</td></tr>`;
-  return kpisVerba(t, d.acumulado ? d.acumulado.disponivel : null)
+  return kpisVerba(t, d.vigente ? d.vigente.disponivel : null)
     + `<p class="nota">Use a verba no <b>Novo pedido Solar</b> (etapa 5): até <b>2% do total de cada pedido</b>, limitado ao saldo disponível. Ao gerar a folha, o valor fica <b>reservado</b>; vira <b>utilizado</b> quando a OV é implantada na WEG; se o pedido for cancelado, volta ao saldo. Os créditos são aprovados pela WEG por e-mail e lançados pela THP.</p>`
     + form
     + `<div class="card"><h3>Créditos aprovados pela WEG</h3><table class="vb-tab"><thead><tr><th>Data</th><th>Referência</th><th class="v">Valor</th><th></th></tr></thead><tbody>${cred}</tbody></table></div>`
