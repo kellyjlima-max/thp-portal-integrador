@@ -36,6 +36,7 @@
       <button class="aba on" data-aba="pedido" type="button">☀ Novo pedido Solar</button>
       <button class="aba" data-aba="bess" type="button">🔋 Novo pedido BESS</button>
       <button class="aba" data-aba="acomp" id="abaAcomp" type="button" hidden>Acompanhamento de pedidos</button>
+      <button class="aba" data-aba="verba" type="button">💰 Verba de marketing</button>
     </nav>
     <div class="topo-dir">
       <label class="simula" id="simulaBox" hidden>🧪 Simular desconto de<select id="simula"></select></label>
@@ -163,7 +164,13 @@
           </label>
           <label class="chk"><input type="checkbox" id="dEsp"> Negociação especial</label>
           <label class="dEsp" hidden>Desconto adicional (%)<input class="inp" id="dEspPct" type="number" min="0" max="30" step="0.5" inputmode="decimal" placeholder="ex.: 2"></label>
-          <label class="dEsp c-just" hidden>Justificativa *<input class="inp" id="dEspJust" placeholder="ex.: 2% de verba de marketing"></label>
+          <label class="dEsp c-just" hidden>Justificativa *<input class="inp" id="dEspJust" placeholder="ex.: condição alinhada com a THP"></label>
+        </div>
+        <div class="verba-box">
+          <label class="chk"><input type="checkbox" id="vUsar"> Usar verba de marketing</label>
+          <label class="vUsar" hidden>Valor da verba (R$)<input class="inp" id="vValor" inputmode="decimal" placeholder="0,00"></label>
+          <button class="lnk vUsar" id="vMax" type="button" hidden>usar o máximo</button>
+          <p class="nota vUsar" id="vNota" hidden></p>
         </div>
         <p class="nota" id="dNota"></p>
         <div class="grid">
@@ -197,6 +204,8 @@
         <div class="inv">
           <div><span>Módulos</span><b id="rVMod">–</b></div>
           <div><span>Demais equipamentos</span><b id="rVDem">–</b></div>
+          <div id="rVerbaL1" hidden><span>Total antes da verba</span><b id="rBruto">–</b></div>
+          <div id="rVerbaL2" class="verba-l" hidden><span>Verba de marketing (WEG)</span><b id="rVerba">–</b></div>
           <div class="tot"><span>Investimento total</span><b id="rTotal">–</b></div>
           <small id="rFator"></small>
         </div>
@@ -223,6 +232,15 @@
     <div id="lista" hidden></div>
     <div id="pedidos"></div>
   </main>
+
+  <!-- ── Aba: Verba de marketing ── -->
+  <main id="vVerba" class="acomp verba" hidden>
+    <div class="verba-topo">
+      <h2>💰 Verba de marketing</h2>
+      <label id="vbComoBox" hidden>Integrador<select class="inp" id="vbComo"></select></label>
+    </div>
+    <div id="vbConteudo"></div>
+  </main>
 </div>
 
 <!-- ── Folha do pedido (só na impressão / PDF) ── -->
@@ -231,5 +249,6 @@
 <script src="/js/kit.js"></script>
 <script src="/js/app.js"></script>
 <script src="/js/acompanhamento.js"></script>
+<script src="/js/verba.js"></script>
 </body>
 </html>

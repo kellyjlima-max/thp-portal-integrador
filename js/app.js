@@ -87,6 +87,7 @@ async function iniciar() {
   calcular();
   try { PD_CFG = await api('/api/pedidos/config'); } catch (e) { PD_CFG = { ativo: false }; }
   $('abaAcomp').hidden = !PD_CFG.ativo;
+  carregarVerba();
 }
 
 // ── Abas ──
@@ -96,6 +97,8 @@ document.querySelectorAll('.aba').forEach(b => b.onclick = () => {
   if (ABA === 'pedido' || ABA === 'bess') modoPedido(ABA === 'bess' ? 'bess' : 'solar');
   $('vPedido').hidden = ABA !== 'pedido' && ABA !== 'bess';
   $('vAcomp').hidden = ABA !== 'acomp';
+  $('vVerba').hidden = ABA !== 'verba';
+  if (ABA === 'verba') abrirVerba();
   if (ABA === 'acomp') { if (!pdDe && PEDIDOS === null) pdDe = diasAtras(30); renderPedidos(); }
 });
 $('busca').oninput = () => { if (ABA === 'acomp') renderPedidos(); };
@@ -486,7 +489,9 @@ function calcular() {
   const desc = descontoAtual();
   const preco = Kit.precificar(linhas.filter(l => l.qtd > 0), frete, desc.fator);
   const porNome = Object.fromEntries(preco.linhas.map(l => [l.nome, l]));
-  ULTIMO = { desc, fr, cfg, kit, linhas: linhas.map(l => porNome[l.nome] ? { ...l, ...porNome[l.nome] } : { ...l, unit: 0, total: 0 }), preco, frete };
+  const verba = verbaValor();
+  ULTIMO = { desc, fr, cfg, kit, linhas: linhas.map(l => porNome[l.nome] ? { ...l, ...porNome[l.nome] } : { ...l, unit: 0, total: 0 }), preco, frete,
+    verba, totalFinal: Math.round((preco.total - verba) * 100) / 100 };
   renderComp(); renderResumo(); salvarRascunho();
 }
 
@@ -559,7 +564,11 @@ function renderResumo() {
   $('rArea').textContent = kit.area ? fmt(kit.area, 2) + ' m²' : '–';
   $('rVMod').textContent = brl(preco.modulos);
   $('rVDem').textContent = brl(preco.demais);
-  $('rTotal').textContent = brl(preco.total);
+  $('rTotal').textContent = brl(ULTIMO.totalFinal);
+  $('rVerbaL1').hidden = $('rVerbaL2').hidden = !(ULTIMO.verba > 0);
+  $('rBruto').textContent = brl(preco.total);
+  $('rVerba').textContent = '− ' + brl(ULTIMO.verba);
+  verbaUi(preco.total);
   // Fator com frete = o multiplicador único sobre o preço de lista WEG (desconto + frete da modalidade)
   const fcf = ULTIMO.desc.fator * ULTIMO.frete;
   $('rFcf').textContent = fmt(fcf, 6);
@@ -659,6 +668,7 @@ function validar() {
     if (!(parseFloat(String($('dEspPct').value).replace(',', '.')) > 0)) { $('dEspPct').classList.add('erro'); erros.push('Negociação especial: informe o percentual.'); }
     if (!$('dEspJust').value.trim()) { $('dEspJust').classList.add('erro'); erros.push('Negociação especial: informe a justificativa.'); }
   }
+  verbaErros(ULTIMO.preco.total).forEach(e => erros.push(e));
   const bloq = ULTIMO.kit.avisos.filter(a => /não há kit|não há estrutura|não está na lista|Informe a cidade/i.test(a));
   bloq.forEach(a => erros.push(a));
   if (ULTIMO.fr.cd.misturado) erros.push(`Não é possível misturar itens de CDs diferentes no mesmo pedido. CD Pernambuco: ${ULTIMO.fr.cd.nomesPe.join(', ')}. CD Itajaí: ${ULTIMO.fr.cd.nomesItj.join(', ')}. Faça um pedido para cada CD.`);
@@ -711,7 +721,7 @@ function pedidoParaThp(c) {
     numero: numeroPedido(), sistema: st.sistema, descricao: descricaoSistema(), kwp: Math.round(kit.kwp * 100) / 100, modulos: cfg.qtdModulos,
     lista: CAT.lista, frete: ULTIMO.fr.nome, condicao: $('pCond').selectedOptions[0].textContent, desconto: ULTIMO.desc.rotulo,
     negociacaoEspecial: ULTIMO.desc.esp && ULTIMO.desc.extra ? `${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}` : null,
-    total: Math.round(preco.total * 100) / 100, obs: $('pObs').value.trim(),
+    total: ULTIMO.totalFinal, totalBruto: Math.round(preco.total * 100) / 100, verba: ULTIMO.verba, obs: $('pObs').value.trim(),
     cliente: { ...c, cnpj: c.pf ? undefined : fDoc(c.cnpj), cpf: c.pf ? fDoc(c.cpf, true) : undefined, cep: fCep(c.cep), telefone: fTel(c.telefone) },
     itens: ULTIMO.linhas.filter(l => l.qtd > 0).map(l => ({ sap: String(l.sap || ''), nome: l.nome, qtd: l.qtd, unit: l.unit, total: l.total })),
     estado: estadoRascunho(),
@@ -730,6 +740,7 @@ async function registrarNaThp(c) {
     ULTIMO_REG = { chave: JSON.stringify({ ...pedido, numero: 0, estado: 0, alt: null }), r };
     if (r.situacao === 'alteracao_pendente') alert(`Alteração registrada no pedido [#${r.tag}] (R${r.revisao}). Como o pedido já foi implantado na WEG, a THP vai conferir a alteração com a WEG e retorna para você.`);
     marcarAlteracao(null); salvarRascunho();
+    if (pedido.verba > 0 || (VERBA && (VERBA.usos || []).some(u => String(u.tag) === String(r.tag)))) carregarVerba();
     return r;
   } catch (e) {
     if (e.message === 'login') return null;
@@ -839,6 +850,7 @@ async function gerarFolha() {
     ['Desconto', ULTIMO.desc.rotulo.replace(/ \+ .*$/, '') + (ULTIMO.desc.difere ? ` (cadastro: A+${fmt(ULTIMO.desc.cadastro, 1)}%)` : '')],
   ]);
   if (ULTIMO.desc.esp && ULTIMO.desc.extra) dados.push(['Negociação especial', `${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}`]);
+  if (ULTIMO.verba > 0) dados.push(['Verba de marketing (WEG)', `${brl(ULTIMO.verba)} — ${fmt(ULTIMO.verba / preco.total * 100, 2)}% do total de ${brl(preco.total)}`]);
   if (c.outroLocal) dados.push(['Local da instalação', `${c.cidadeInst} - ${c.ufInst}`]);
   const obs = $('pObs').value.trim();
   const avisos = kit.avisos.filter(a => !/^A montagem|^A quantidade de cabo/.test(a));
@@ -867,8 +879,8 @@ async function gerarFolha() {
       <tbody>${linhas.map(l => `<tr><td class="q">${fQtd(l.qtd)}</td><td>${esc(l.nome)}${l.detalhe ? ` <span style="color:#64748b">(${esc(l.detalhe)})</span>` : ''}</td><td class="s">${esc(l.sap)}</td></tr>`).join('')}</tbody></table>
     <div class="f-inv quebra">
       <table><thead><tr><th>Composição do investimento</th><th style="text-align:right">Valor</th></tr></thead>
-        <tbody><tr><td>Módulos</td><td>${brl(preco.modulos)}</td></tr><tr><td>Demais equipamentos</td><td>${brl(preco.demais)}</td></tr></tbody></table>
-      <div class="f-total"><small>Investimento total</small><b>${brl(preco.total)}</b><span>Desconto ${esc(ULTIMO.desc.rotulo)} · isenção de ICMS 7% · fator ${fmt(ULTIMO.desc.fator, 6)}<br>Fator com frete ${fmt(ULTIMO.desc.fator * ULTIMO.frete, 6)} (${fmt(ULTIMO.desc.fator * ULTIMO.frete * 100, 2)}% da lista)</span></div>
+        <tbody><tr><td>Módulos</td><td>${brl(preco.modulos)}</td></tr><tr><td>Demais equipamentos</td><td>${brl(preco.demais)}</td></tr>${ULTIMO.verba > 0 ? `<tr><td>Verba de marketing (aprovada WEG)</td><td>− ${brl(ULTIMO.verba)}</td></tr>` : ''}</tbody></table>
+      <div class="f-total"><small>Investimento total</small><b>${brl(ULTIMO.totalFinal)}</b><span>Desconto ${esc(ULTIMO.desc.rotulo)} · isenção de ICMS 7% · fator ${fmt(ULTIMO.desc.fator, 6)}<br>Fator com frete ${fmt(ULTIMO.desc.fator * ULTIMO.frete, 6)} (${fmt(ULTIMO.desc.fator * ULTIMO.frete * 100, 2)}% da lista)</span></div>
     </div>
     <div class="quebra"><h3>Dados para faturamento e entrega (${c.pf ? 'pessoa física' : 'pessoa jurídica'})</h3>
       <div class="f-dados">${dados.map(([k, v]) => `<div><small>${esc(k)}</small><span>${esc(v)}</span></div>`).join('')}
@@ -934,7 +946,8 @@ async function abrirEmail() {
     'Olá, equipe THP!', '', 'Segue em anexo a folha do pedido gerada no Portal do Integrador.', '',
     `Cliente: ${nomeCli(c)} (${c.pf ? 'CPF ' + fDoc(c.cpf, true) : 'CNPJ ' + fDoc(c.cnpj)})`,
     `Gerador: ${fmt(kit.kwp, 2)} kWp · ${cfg.qtdModulos} × ${cfg.modulo} · ${descricaoSistema()}`,
-    `Valor total: ${brl(preco.total)} (desconto ${ULTIMO.desc.rotulo})`,
+    `Valor total: ${brl(ULTIMO.totalFinal)} (desconto ${ULTIMO.desc.rotulo})`,
+    ...(ULTIMO.verba > 0 ? [`Verba de marketing: ${brl(ULTIMO.verba)} (total antes da verba ${brl(preco.total)})`] : []),
     ...(ULTIMO.desc.esp && ULTIMO.desc.extra ? [`Negociação especial: ${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}`] : []),
     `Pagamento: ${$('pCond').selectedOptions[0].textContent}`,
     `Frete: ${ULTIMO.fr.nome}`, '',
@@ -952,7 +965,7 @@ function estadoRascunho() {
       modulo: $('sModulo').value, qtd: $('sQtd').value, micro: $('sMicro').value, sb: $('sStringBox').checked, ga: $('sGarantia').checked,
       est: ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas'].map(id => $(id).value),
       frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value,
-      desc: [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value],
+      desc: [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value], verba: [$('vUsar').checked, $('vValor').value],
       soloObs: $('soObs').value, lista: CAT.id,
       tipoPed: TIPO, bess: ['bProposta', 'bCotacao', 'bValor', 'bOC', 'bCond', 'bResp', 'bObs'].map(id => $(id).value),
   };
@@ -987,6 +1000,7 @@ function restaurarRascunho(obj) {
   $('pObs').value = r.obs || '';
   $('soObs').value = r.soloObs || '';
   if (r.desc) { [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value] = r.desc; descontoUi(); }
+  [$('vUsar').checked, $('vValor').value] = r.verba || [false, ''];
   if (r.bess) { ['bProposta', 'bCotacao', 'bValor', 'bOC', 'bCond', 'bResp', 'bObs'].forEach((id, k) => { if (r.bess[k] != null) $(id).value = r.bess[k]; }); BESS_PROP_SALVA = r.bess[0] || ''; }
   if (obj && r.tipoPed === 'bess') document.querySelector('.aba[data-aba="bess"]').click();
   listaExtras();
