@@ -27,9 +27,11 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
             return resposta(crm({"acao": "verba_excluir", "id": b.get("id"), "por": por}))
         raise Erro(400, "Ação desconhecida.")
     como = (req.params.get("como") or "").strip()
+    ano = (req.params.get("ano") or "").strip()
+    ano = int(ano) if ano.isdigit() else 0
     if thp and not como:
-        d = crm({"acao": "verba_resumo"})
+        d = crm({"acao": "verba_resumo", "ano": ano})
         return resposta({"thp": True, "resumo": d.get("integradores", [])})
     alvo = int(como) if (thp and como.isdigit()) else p["id"]
-    d = crm({"acao": "verba_extrato", "integradorId": alvo})
+    d = crm({"acao": "verba_extrato", "integradorId": alvo, "ano": ano})
     return resposta({"thp": thp, "integradorId": alvo, **d})

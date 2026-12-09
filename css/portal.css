@@ -275,3 +275,5 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .vb-campos .btn { grid-column:3; }
 @media (max-width:800px) { .vb-kpis { grid-template-columns:1fr 1fr; } .vb-campos { grid-template-columns:1fr; } .vb-campos .larga, .vb-campos .btn { grid-column:auto; } }
 @media print { .verba-box { display:none; } }
+.verba .verba-topo label.vb-ano { flex-direction:row; align-items:center; gap:8px; min-width:0; font-size:14px; color:var(--txt); font-weight:600; padding-bottom:10px; }
+.vb-acum { margin:-2px 16px 12px; font-size:13px; color:var(--txt2); } .vb-acum .ok { color:var(--verde); } .vb-acum .neg { color:var(--vermelho); }
