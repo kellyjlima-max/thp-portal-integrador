@@ -524,7 +524,7 @@ function renderComp() {
     if (l.grupo === 'modulo') sel = `<select class="sel-comp" data-tmod>${modulos.map(m => opt(m.nome, m.nome, m.nome === l.nome)).join('')}</select>`;
     else if (ehInv(l)) sel = `<select class="sel-comp" data-tinv="${esc(l.nome)}">${invs.map(i => opt(i.nome, `${i.nome} · ${fmt(i.kw, 1)} kW`, i.nome === l.nome)).join('')}</select>`;
     else if (ehMicro(l)) sel = `<select class="sel-comp" data-tmicro>${micros.map(i => opt(i.nome, i.nome, i.nome === l.nome)).join('')}</select>`;
-    return `${sel || esc(l.nome)}<small>${esc(l.tipo)}${l.detalhe ? ' · ' + esc(l.detalhe) : ''}${l.alterado ? ` · sugerido ${fQtd(l.sugerido)}` : ''}</small>`;
+    return `${sel || esc(l.nome)}<small>${esc(l.tipo)}${detalheItem(l) ? ' · ' + esc(detalheItem(l)) : ''}${l.alterado ? ` · sugerido ${fQtd(l.sugerido)}` : ''}</small>`;
   };
   const qtd = l => {
     if (l.grupo === 'modulo') return `<input type="number" min="1" step="1" value="${l.qtd}" data-tqmod>`;
@@ -793,6 +793,22 @@ $('soLayout').onchange = () => {
 };
 const lerBase64 = f => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = erro; r.readAsDataURL(f); });
 const layoutAtivo = () => TIPO === 'solar' && $('eTipo').value === 'solo' ? arqLayout() : [];
+// Informação técnica do item, quando a lista WEG permite: corrente do disjuntor (pelo código), potência do
+// inversor e, se a lista trouxer, potência/capacidade da bateria.
+function detalheItem(l) {
+  const extra = [];
+  const n = String(l.nome || '').trim();
+  let m = n.match(/^MDW[A-Z]?-([BCD])(\d+)-(\d)/i);
+  if (m) extra.push(`${m[2]} A · curva ${m[1].toUpperCase()} · ${m[3]} polos`);
+  else if ((m = n.match(/^DW[A-Z]?\d+[A-Z](\d+)-(\d)/i))) extra.push(`${m[1]} A · ${m[2]} polos`);
+  const c = CAT && CAT.itens.find(x => x.nome === l.nome);
+  if (c && /inversor/i.test(c.tipo || '') && c.kw) extra.push(`${fmt(c.kw, c.kw % 1 ? 1 : 0)} kW`);
+  if (c && /bateria/i.test(c.tipo || '')) {
+    if (c.kw) extra.push(`${fmt(c.kw, 1)} kW`);
+    if (c.kwh) extra.push(`${fmt(c.kwh, 1)} kWh`);
+  }
+  return [l.detalhe, ...extra].filter(Boolean).join(' · ');
+}
 function justErros() {
   if (!ALT_TAG || !ALT_OV || ALT_JUST.trim().length >= 5) return [];
   if ($('altJust')) $('altJust').classList.add('erro');
@@ -959,7 +975,7 @@ async function gerarFolha() {
     ${layoutHtml(cfg, linhas)}
     <h3>Composição do kit</h3>
     <table><thead><tr><th class="q">Qtd.</th><th>Descrição</th><th class="s">SAP</th></tr></thead>
-      <tbody>${linhas.map(l => `<tr><td class="q">${fQtd(l.qtd)}</td><td>${esc(l.nome)}${l.detalhe ? ` <span style="color:#64748b">(${esc(l.detalhe)})</span>` : ''}</td><td class="s">${esc(l.sap)}</td></tr>`).join('')}</tbody></table>
+      <tbody>${linhas.map(l => `<tr><td class="q">${fQtd(l.qtd)}</td><td>${esc(l.nome)}${detalheItem(l) ? ` <span style="color:#64748b">(${esc(detalheItem(l))})</span>` : ''}</td><td class="s">${esc(l.sap)}</td></tr>`).join('')}</tbody></table>
     <div class="f-inv quebra">
       <table><thead><tr><th>Composição do investimento</th><th style="text-align:right">Valor</th></tr></thead>
         <tbody><tr><td>Módulos</td><td>${brl(preco.modulos)}</td></tr><tr><td>Demais equipamentos</td><td>${brl(preco.demais)}</td></tr>${ULTIMO.verba > 0 ? `<tr><td>Verba de marketing (aprovada WEG)</td><td>− ${brl(ULTIMO.verba)}</td></tr>` : ''}</tbody></table>
