@@ -84,7 +84,7 @@
       "desconto": 24,
       "extra": 0,
       "exclusividade": false,
-      "obs": "Desconto não está na planilha de descontos — confirmar",
+      "obs": "A+24 provisório (definido em 09/12/2026)",
       "simular": true,
       "emailsPedido": {
         "para": [
