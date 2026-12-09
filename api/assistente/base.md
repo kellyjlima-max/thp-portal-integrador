@@ -62,7 +62,7 @@ Resumo à direita: potência CC, total, "Fator com frete" e avisos. "Tabela de p
   - OV já implantada (ainda não faturada): "✏️ Solicitar alteração" — exige justificativa, porque a THP precisa
     cancelar a OV e implantar novamente.
   - Já faturado (NF emitida): só "📝 Solicitar carta de correção (endereço)", e somente para cliente pessoa física —
-    informa o endereço correto (CEP, rua, número, bairro). Qualquer outra mudança após o faturamento: falar com a THP.
+    informa o endereço correto (CEP, rua, número, bairro). Fora isso, pedido faturado não pode mais ser alterado.
 - "Limpar e começar novo pedido" apaga o rascunho. O rascunho fica salvo no navegador.
 
 ## Novo pedido BESS

@@ -247,7 +247,7 @@ function botoesAlteracao(p, n, canc, ovs) {
   if (p.pf)
     return `<div class="pd-alt"><button class="pd-cc" data-tag="${tag}" data-cliente="${esc(p.cliente || '')}" type="button">📝 Solicitar carta de correção (endereço)</button>
       <small>Pedido faturado: pelo portal só é possível corrigir o endereço da NF (cliente pessoa física).</small></div>`;
-  return '<div class="pd-alt"><small>Pedido faturado: alterações só com a THP.</small></div>';
+  return '';  // faturado (pessoa jurídica): o pedido não pode mais ser alterado
 }
 
 function abrirModal({ titulo, html, ok, aoConfirmar }) {
