@@ -773,6 +773,7 @@ $('soLayout').onchange = () => {
   const fs = arqLayout(), tot = fs.reduce((t, f) => t + f.size, 0);
   LAYOUT_ENVIADO = '';
   if (!fs.length) return layoutNota('O layout vai por e-mail direto para a THP quando você gerar a folha do pedido.');
+  if (fs.some(f => !/\.pdf$/i.test(f.name))) { $('soLayout').value = ''; return layoutNota('O layout deve ser em PDF. Escolha um arquivo .pdf.', 'neg'); }
   if (fs.length > 3) return layoutNota('Anexe no máximo 3 arquivos.', 'neg');
   if (tot > LAYOUT_MAX) return layoutNota(`Os arquivos somam ${fmt(tot / 1048576, 1)} MB; o limite é 3 MB. Reduza (ex.: PDF ou imagem menor).`, 'neg');
   layoutNota(`📎 ${fs.map(f => esc(f.name)).join(', ')} (${fmt(tot / 1048576, 1)} MB) — vai por e-mail para a THP ao gerar a folha.`);
@@ -783,7 +784,7 @@ async function enviarLayoutSolo(tag) {
   if ($('eTipo').value !== 'solo' || !fs.length || !tag) return;
   const chave = tag + '|' + fs.map(f => f.name + f.size + f.lastModified).join('|');
   if (LAYOUT_ENVIADO === chave) return;
-  if (fs.length > 3 || fs.reduce((t, f) => t + f.size, 0) > LAYOUT_MAX) { alert('O layout da estrutura de solo não foi enviado: máximo 3 arquivos e 3 MB. Envie o layout por e-mail à THP com o número [#' + tag + '] no assunto.'); return; }
+  if (fs.some(f => !/\.pdf$/i.test(f.name)) || fs.length > 3 || fs.reduce((t, f) => t + f.size, 0) > LAYOUT_MAX) { alert('O layout da estrutura de solo não foi enviado: somente PDF, máximo 3 arquivos e 3 MB. Envie o layout por e-mail à THP com o número [#' + tag + '] no assunto.'); return; }
   layoutNota('Enviando o layout para a THP…');
   try {
     const arquivos = await Promise.all(fs.map(async f => ({ nome: f.name, tipo: f.type || '', base64: await lerBase64(f) })));
