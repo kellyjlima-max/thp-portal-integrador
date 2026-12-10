@@ -784,6 +784,7 @@ const LAYOUT_MAX = 3 * 1024 * 1024;
 const arqLayout = () => [...($('soLayout').files || [])];
 function layoutNota(msg, cls) { const n = $('soLayoutNota'); n.innerHTML = msg; n.className = 'nota eSolo linha-cheia' + (cls ? ' ' + cls : ''); }
 $('soLayout').onchange = () => {
+  $('soLayout').classList.remove('erro');
   const fs = arqLayout(), tot = fs.reduce((t, f) => t + f.size, 0);
   if (!fs.length) return layoutNota('O layout vai anexado ao e-mail do pedido para a THP.');
   if (fs.some(f => !/\.pdf$/i.test(f.name))) { $('soLayout').value = ''; return layoutNota('O layout deve ser em PDF. Escolha um arquivo .pdf.', 'neg'); }
@@ -827,6 +828,7 @@ function justErros() {
 }
 function layoutErros() {
   const fs = layoutAtivo(), tot = fs.reduce((t, f) => t + f.size, 0);
+  if (TIPO === 'solar' && $('eTipo').value === 'solo' && !fs.length) { $('soLayout').classList.add('erro'); return ['Estrutura de solo: anexe o layout da estrutura (PDF).']; }
   if (fs.some(f => !/\.pdf$/i.test(f.name))) return ['Layout da estrutura de solo: somente PDF.'];
   if (fs.length > 3) return ['Layout da estrutura de solo: no máximo 3 arquivos.'];
   if (tot > LAYOUT_MAX) return ['Layout da estrutura de solo: até 3 MB no total.'];
