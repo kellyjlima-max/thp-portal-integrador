@@ -328,3 +328,7 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 @media print { .md-fundo { display:none !important; } }
 .avisos div.alt-box { display:block; font-size:13px; line-height:1.45; padding:10px 12px; background:#fff8e6; border:1px solid #f0d58a; }
 .alt-box p { margin:0 0 4px; } .alt-box .lnk { margin-top:4px; padding:0; }
+
+/* Aba Leads: página do weg-leads embutida */
+.leads { max-width:1400px; margin:0 auto; padding:10px 4px 0; }
+.leads iframe { width:100%; height:calc(100vh - 150px); min-height:560px; border:1px solid #e2e6ec; border-radius:12px; background:#f3f5f8; }

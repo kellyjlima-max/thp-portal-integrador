@@ -82,3 +82,11 @@ A THP cadastra o cliente e a WEG reserva o equipamento no lote de produção.
 ## Acompanhamento
 Mostra cada pedido com OVs, situação (aberto, faturado parcial, faturado, entregue, cancelado) e valores.
 Alteração e carta de correção: veja "Gerar e enviar o pedido". Cancelamento: pedir à THP.
+
+
+## Cadastro do cliente: CPF e CNPJ
+- O CNPJ é consultado na base pública da Receita Federal assim que é digitado: o portal preenche a razão social e o endereço (CEP e número) e só deixa enviar o pedido se o CNPJ existir e estiver com situação ATIVA. Se a consulta estiver fora do ar, o pedido segue e a THP confere no cadastro.
+- O CPF é conferido pelos dígitos verificadores (CPF digitado errado é recusado). A situação cadastral do CPF na Receita é conferida pela WEG no cadastro do cliente; por isso confira bem o número e a data de nascimento.
+
+## Aba Leads
+- A aba 🎯 Leads mostra os leads repassados pela THP (fazendas, empresas, mapa e funil), com o mesmo login do portal: não precisa entrar de novo. Lá o integrador atualiza o andamento de cada lead e baixa a lista em Excel.

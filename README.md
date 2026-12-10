@@ -36,3 +36,4 @@ Site dos integradores solares da THP Representações (WEG, PI/MA).
 | `PARCEIRO_PEDIDOS_TESTE` | ids de integrador da THP (padrão `1295`) |
 | `ANTHROPIC_API_KEY` | chave da API Anthropic do assistente de dúvidas (a mesma do weg-leads) |
 | `ASSISTENTE_MODELO` | opcional; padrão `claude-haiku-5-5` (o mais econômico) |
+| `LEADS_URL` | opcional: endereço do weg-leads para a aba Leads (padrão `https://weg-leads.onrender.com`). A aba usa o mesmo login do portal (token assinado com a `THP_API_KEY`, a mesma do weg-leads). |

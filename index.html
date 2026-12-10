@@ -37,6 +37,7 @@
       <button class="aba" data-aba="bess" type="button">🔋 Novo pedido BESS</button>
       <button class="aba" data-aba="acomp" id="abaAcomp" type="button" hidden>Acompanhamento de pedidos</button>
       <button class="aba" data-aba="verba" type="button">💰 Verba de marketing</button>
+      <button class="aba" data-aba="leads" type="button" title="Leads repassados pela THP: fazendas, empresas, mapa e funil">🎯 Leads</button>
     </nav>
     <div class="topo-dir">
       <label class="simula" id="simulaBox" hidden>👁 Ver como integrador<select id="simula"></select></label>
@@ -56,11 +57,11 @@
         </div>
         <div class="grid">
           <label class="c2 pj">Razão social *<input class="inp" data-c="razao"></label>
-          <label class="pj">CNPJ *<input class="inp" data-c="cnpj" inputmode="numeric" placeholder="00.000.000/0000-00"></label>
+          <label class="pj">CNPJ *<input class="inp" data-c="cnpj" id="cCnpj" inputmode="numeric" placeholder="00.000.000/0000-00"><small class="cep-msg" id="cnpjMsg"></small></label>
           <label class="pj">Inscrição estadual<input class="inp" data-c="ie" placeholder="ou ISENTO"></label>
           <label class="pj">Contribuinte de ICMS *<select class="inp" data-c="contribuinte"><option value="">—</option><option>Sim</option><option>Não</option></select></label>
           <label class="c2 pf" hidden>Nome completo *<input class="inp" data-c="nome"></label>
-          <label class="pf" hidden>CPF *<input class="inp" data-c="cpf" inputmode="numeric" placeholder="000.000.000-00"></label>
+          <label class="pf" hidden>CPF *<input class="inp" data-c="cpf" id="cCpf" inputmode="numeric" placeholder="000.000.000-00"><small class="cep-msg" id="cpfMsg"></small></label>
           <label class="pf" hidden>Data de nascimento *<input class="inp" data-c="nascimento" type="date"></label>
           <label class="nova-linha">CEP *<input class="inp" data-c="cep" id="cCep" inputmode="numeric" placeholder="00000-000" maxlength="9"><small class="cep-msg" id="cepMsg"></small></label>
           <label>UF *<select class="inp" data-c="uf" id="cUf"></select></label>
@@ -245,6 +246,12 @@
       <label id="vbComoBox" hidden>Integrador<select class="inp" id="vbComo"></select></label>
     </div>
     <div id="vbConteudo"></div>
+  </main>
+
+  <!-- ── Aba: Leads (app do parceiro do weg-leads, com o mesmo login do portal) ── -->
+  <main id="vLeads" class="leads" hidden>
+    <p class="nota" id="ldNota">Carregando seus leads…</p>
+    <iframe id="ldFrame" title="Leads THP" allow="geolocation; clipboard-write" hidden></iframe>
   </main>
 
   <!-- ── Assistente de dúvidas ── -->

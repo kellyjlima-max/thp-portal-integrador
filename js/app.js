@@ -103,6 +103,21 @@ function verComo() {
   if (ABA === 'acomp') renderPedidos();
   if (ABA === 'verba') abrirVerba();
   if (ABA === 'bess') carregarPropostas();
+  LEADS_DE = null; if (ABA === 'leads') abrirLeads();
+}
+
+// ── Leads: a página de leads do weg-leads abre aqui dentro, já autenticada (login único) ──
+let LEADS_DE = null;  // de quem é o token carregado (integrador ou "ver como")
+async function abrirLeads() {
+  const quem = COMO_ID || 'eu';
+  if (LEADS_DE === quem) return;
+  const f = $('ldFrame'), nota = $('ldNota');
+  f.hidden = true; nota.hidden = false; nota.textContent = 'Carregando seus leads… (na primeira entrada do dia pode levar até 1 minuto)';
+  try {
+    const nome = COMO_ID ? ((ME.simulacoes || []).find(s => String(s.crmId) === String(COMO_ID)) || {}).nome || '' : '';
+    const d = await api('/api/leads_token' + (COMO_ID ? `?como=${encodeURIComponent(COMO_ID)}&nome=${encodeURIComponent(nome)}` : ''));
+    f.src = d.url; f.hidden = false; nota.hidden = true; LEADS_DE = quem;
+  } catch (e) { if (e.message !== 'login') nota.textContent = e.message; }
 }
 
 // ── Abas ──
@@ -113,6 +128,8 @@ document.querySelectorAll('.aba').forEach(b => b.onclick = () => {
   $('vPedido').hidden = ABA !== 'pedido' && ABA !== 'bess';
   $('vAcomp').hidden = ABA !== 'acomp';
   $('vVerba').hidden = ABA !== 'verba';
+  $('vLeads').hidden = ABA !== 'leads';
+  if (ABA === 'leads') abrirLeads();
   if (ABA === 'verba') abrirVerba();
   if (ABA === 'acomp') { if (!pdDe && PEDIDOS === null) pdDe = diasAtras(30); renderPedidos(); }
 });
@@ -146,6 +163,9 @@ function montarFormulario() {
   $('cUfInst').onchange = () => { cidadesUf($('cUfInst').value, 'cCidadeInst'); freteAuto(); calcular(); };
   $('cCep').addEventListener('input', () => { if (digitos($('cCep').value).length === 8) consultarCep(); else { CEP_INFO = null; $('cepMsg').textContent = ''; } });
   $('cCep').addEventListener('blur', consultarCep);
+  $('cCnpj').addEventListener('input', () => { if (digitos($('cCnpj').value).length === 14) consultarCnpj(); else { CNPJ_INFO = null; $('cnpjMsg').textContent = ''; } });
+  $('cCnpj').addEventListener('blur', consultarCnpj);
+  $('cCpf').addEventListener('input', conferirCpf); $('cCpf').addEventListener('blur', conferirCpf);
   $('cOutroLocal').onchange = () => { document.querySelectorAll('.loc2').forEach(x => x.hidden = !$('cOutroLocal').checked); freteAuto(); calcular(); };
   ['cCidade', 'cCidadeInst'].forEach(id => $(id).onchange = () => calcular());
   $('sModulo').onchange = () => { st.ajustes = {}; kwpParaQtd(); calcular(); };
@@ -227,6 +247,49 @@ function cidadesUf(uf, sel) {
 const normCidade = n => semAcento(n).toUpperCase().replace(/[’`´]/g, "'").replace(/\s+/g, ' ').trim();
 
 // ── CEP: consulta a base dos Correios (ViaCEP) e preenche UF, cidade e endereço ──
+// ── CNPJ na Receita Federal (dados públicos do CNPJ: BrasilAPI e, se falhar, minhareceita.org — mesma base) ──
+let CNPJ_INFO = null;  // { cnpj, ok, situacao, razao } — ok=null: consulta indisponível (não bloqueia)
+async function consultarCnpj() {
+  const d = digitos($('cCnpj').value), msg = $('cnpjMsg');
+  if (d.length !== 14) { CNPJ_INFO = null; msg.textContent = ''; return; }
+  $('cCnpj').value = fDoc(d, false);
+  if (!cnpjOk(d)) { CNPJ_INFO = { cnpj: d, ok: false, invalido: true }; $('cCnpj').classList.add('erro'); msg.textContent = 'CNPJ inválido (dígitos verificadores não conferem).'; msg.className = 'cep-msg ruim'; return; }
+  if (CNPJ_INFO && CNPJ_INFO.cnpj === d) return;
+  msg.textContent = 'Consultando CNPJ na Receita Federal…'; msg.className = 'cep-msg';
+  let j = null, naoExiste = false;
+  for (const url of [`https://brasilapi.com.br/api/cnpj/v1/${d}`, `https://minhareceita.org/${d}`]) {
+    try {
+      const r = await fetch(url);
+      if (r.status === 404) { naoExiste = true; break; }
+      if (r.ok) { j = await r.json(); break; }
+    } catch (e) { /* tenta a próxima fonte */ }
+  }
+  if (digitos($('cCnpj').value) !== d) return;  // mudou o CNPJ durante a consulta
+  if (naoExiste) {
+    CNPJ_INFO = { cnpj: d, ok: false };
+    $('cCnpj').classList.add('erro'); msg.textContent = 'CNPJ não encontrado na base da Receita Federal.'; msg.className = 'cep-msg ruim'; return;
+  }
+  if (!j) { CNPJ_INFO = { cnpj: d, ok: null }; msg.textContent = 'Não foi possível consultar a Receita agora; a THP confere no cadastro.'; msg.className = 'cep-msg'; return; }
+  const situacao = String(j.descricao_situacao_cadastral || '').toUpperCase();
+  CNPJ_INFO = { cnpj: d, ok: true, situacao, razao: j.razao_social || '' };
+  if (j.razao_social && !campo('razao').value.trim()) campo('razao').value = j.razao_social;
+  // Endereço do cadastro da Receita (a entrega de PJ é no endereço do CNPJ): preenche o que estiver vazio
+  if (j.cep && !digitos($('cCep').value)) { $('cCep').value = String(j.cep); consultarCep(); }
+  if (j.numero && !$('cNum').value.trim()) $('cNum').value = j.numero;
+  if (situacao !== 'ATIVA') { $('cCnpj').classList.add('erro'); msg.textContent = `CNPJ com situação ${situacao || 'desconhecida'} na Receita Federal: só é possível faturar para CNPJ ATIVO.`; msg.className = 'cep-msg ruim'; }
+  else { $('cCnpj').classList.remove('erro'); msg.textContent = `✓ ${j.razao_social}${j.municipio ? ' · ' + titulo(j.municipio) + ' - ' + j.uf : ''} · ATIVA`; msg.className = 'cep-msg bom'; }
+  salvarRascunho();
+}
+// CPF: a Receita não tem consulta pública aberta (só com data de nascimento e captcha, ou serviço pago do Serpro).
+// Aqui conferimos os dígitos verificadores; a situação cadastral é conferida pela WEG no cadastro do cliente.
+function conferirCpf() {
+  const d = digitos($('cCpf').value), msg = $('cpfMsg');
+  if (d.length !== 11) { msg.textContent = ''; return; }
+  $('cCpf').value = fDoc(d, true);
+  if (cpfOk(d)) { $('cCpf').classList.remove('erro'); msg.textContent = '✓ CPF válido'; msg.className = 'cep-msg bom'; }
+  else { $('cCpf').classList.add('erro'); msg.textContent = 'CPF inválido (dígitos verificadores não conferem). Confira o número.'; msg.className = 'cep-msg ruim'; }
+}
+
 let CEP_INFO = null;   // { cep, uf, cidade, ok } do último CEP consultado
 async function consultarCep() {
   const d = digitos($('cCep').value);
@@ -632,12 +695,15 @@ function validar() {
   const falta = (k, msg) => { campo(k).classList.add('erro'); erros.push(msg); };
   if (c.pf) {
     if (!c.nome) falta('nome', 'Nome completo do cliente.');
-    if (!cpfOk(c.cpf)) falta('cpf', 'CPF inválido.');
+    if (!cpfOk(c.cpf)) falta('cpf', 'CPF inválido: os dígitos verificadores não conferem.');
     if (!c.nascimento) falta('nascimento', 'Data de nascimento (pessoa física).');
     if (TIPO === 'solar' && !['V000', 'VB00'].includes($('pCond').value)) erros.push('Pessoa física: pagamento somente à vista.');
   } else {
     if (!c.razao) falta('razao', 'Razão social do cliente.');
     if (!cnpjOk(c.cnpj)) falta('cnpj', 'CNPJ inválido.');
+    else if (!CNPJ_INFO || CNPJ_INFO.cnpj !== digitos(c.cnpj)) falta('cnpj', 'Aguarde a consulta do CNPJ na Receita Federal (saia do campo CNPJ).');
+    else if (CNPJ_INFO.ok === false) falta('cnpj', 'CNPJ não encontrado na base da Receita Federal.');
+    else if (CNPJ_INFO.ok && CNPJ_INFO.situacao !== 'ATIVA') falta('cnpj', `CNPJ com situação ${CNPJ_INFO.situacao || 'desconhecida'} na Receita Federal: precisa estar ATIVO.`);
     if (!c.contribuinte) falta('contribuinte', 'Informe se o cliente é contribuinte de ICMS.');
   }
   if (!c.rua) falta('rua', 'Rua / logradouro do endereço.');
@@ -1118,6 +1184,8 @@ function restaurarRascunho(obj) {
   if (r.bess) { ['bProposta', 'bCotacao', 'bValor', 'bOC', 'bCond', 'bResp', 'bObs'].forEach((id, k) => { if (r.bess[k] != null) $(id).value = r.bess[k]; }); BESS_PROP_SALVA = r.bess[0] || ''; }
   if (obj && r.tipoPed === 'bess') document.querySelector('.aba[data-aba="bess"]').click();
   listaExtras();
+  if (digitos($('cCnpj').value).length === 14) consultarCnpj();   // revalida na Receita (rascunho/edição)
+  conferirCpf();
 }
 
 // ── Início (depois de carregar acompanhamento.js) ──
