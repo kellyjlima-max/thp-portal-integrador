@@ -29,16 +29,6 @@ a { color:var(--azul); }
 .login-box label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--txt2); }
 .login-box .msg { color:var(--vermelho); font-size:13px; min-height:18px; } .login-box .ajuda { font-size:12px; color:var(--txt3); }
 
-/* Topo */
-.topo { position:sticky; top:0; z-index:50; background:var(--azul); color:#fff; display:flex; align-items:center; gap:16px; padding:10px 20px; flex-wrap:wrap; }
-.marca { display:flex; align-items:center; gap:10px; } .marca small { display:block; opacity:.8; font-size:12px; }
-.abas { display:flex; gap:6px; }
-.aba { border:0; border-radius:999px; padding:7px 14px; background:rgba(255,255,255,.14); color:#fff; font-weight:600; cursor:pointer; }
-.aba.on { background:#fff; color:var(--azul); }
-.topo-dir { margin-left:auto; display:flex; align-items:center; gap:14px; }
-.topo-dir .lnk { color:#fff; }
-.simula { font-size:12px; display:flex; align-items:center; gap:6px; } .simula select { color:var(--txt); border-radius:8px; border:0; padding:4px 6px; }
-
 /* Configurador */
 .cfg { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:18px; max-width:1280px; margin:0 auto; padding:18px 20px 40px; align-items:start; }
 .cfg-form { display:flex; flex-direction:column; gap:14px; min-width:0; }
@@ -353,12 +343,6 @@ body.pd-det-aberto { overflow:hidden; }
 
 
 /* ═══ Tema WEG/WEMOB — padrão visual do portal (cabeçalho marinho, tipografia leve, bordas cinza-azuladas) ═══ */
-.topo { background:var(--azul); padding:8px 20px; min-height:60px; }
-.marca b { font-weight:400; letter-spacing:.2px; }
-.aba { background:rgba(255,255,255,.14); color:#fff; font-weight:500; border-radius:999px; padding:7px 14px; transition:background .18s; }
-.aba:hover { background:rgba(255,255,255,.26); }
-.aba.on { background:#fff; color:var(--azul); font-weight:600; }
-.simula select { border:1px solid rgba(255,255,255,.3); }
 .inp { border-color:var(--borda); border-radius:8px; min-height:40px; transition:border-color .18s, box-shadow .18s; }
 .inp:focus { border-color:var(--azul); box-shadow:0 0 0 3px rgba(0,187,225,.22); }
 .btn { font-weight:500; border-radius:10px; min-height:42px; transition:background .18s; }
@@ -385,12 +369,77 @@ body.pd-det-aberto { overflow:hidden; }
 .as-btn { background:var(--azul); }
 /* celular: cabeçalho compacto e abas roláveis */
 @media (max-width:767px) {
-  .topo { padding:8px 12px; gap:8px; }
-  .abas { overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; max-width:100%; }
-  .abas::-webkit-scrollbar { display:none; }
-  .aba { white-space:nowrap; padding:7px 12px; }
   .card { padding:16px; border-radius:12px; }
   .pd-det { width:100vw; }
 }
-/* cabeçalho em 2 linhas: marca + "ver como/sair" em cima, abas embaixo */
-.topo .abas { order:3; flex-basis:100%; }
+
+/* ═══ Layout v2 (THP_Orientacoes_Redesign_UI_UX): menu lateral branco, barra superior compacta, ícones outline ═══ */
+:root { --page:#F5F7F9; --borda:#E3E7EC; --ctrl:#B7BEC8; --lat:232px; --lat-min:72px; --topo-h:60px; }
+html, body { background:var(--page); }
+.ic { width:20px; height:20px; flex:0 0 20px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; }
+#app { padding-left:var(--lat); transition:padding-left .18s; }
+body.lat-min #app { padding-left:var(--lat-min); }
+.lateral { position:fixed; inset:0 auto 0 0; width:var(--lat); z-index:70; background:#fff; border-right:1px solid var(--borda); display:flex; flex-direction:column; padding:14px 12px; gap:6px; transition:width .18s, transform .2s; overflow:hidden; }
+.lateral .marca { display:flex; align-items:center; gap:10px; padding:2px 4px 14px; border-bottom:1px solid var(--borda); margin-bottom:6px; min-height:56px; }
+.lateral .marca b { font-size:14px; font-weight:500; color:var(--marinho); line-height:1.2; min-width:0; }
+.lateral .logo.pq { width:36px; height:36px; flex:0 0 36px; border-radius:9px; box-shadow:none; }
+.lat-rec { margin-left:auto; border:0; background:none; color:var(--txt3); cursor:pointer; width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex:0 0 32px; }
+.lat-rec:hover { background:var(--azul2); color:var(--azul); }
+.lateral .abas { display:flex; flex-direction:column; gap:2px; flex:1; overflow-y:auto; }
+.lat-grupo { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.8px; color:var(--txt3); padding:14px 12px 6px; white-space:nowrap; }
+.lateral .aba, .lat-sup { position:relative; display:flex; align-items:center; gap:12px; width:100%; min-height:44px; padding:0 12px; border:0; border-radius:10px; background:none; color:var(--txt2); font-size:14px; font-weight:500; text-align:left; cursor:pointer; white-space:nowrap; transition:background .15s, color .15s; }
+.lateral .aba:hover, .lat-sup:hover { background:var(--page); color:var(--marinho); }
+.lateral .aba.on { background:var(--azul2); color:var(--azul); font-weight:600; }
+.lateral .aba.on::before { content:""; position:absolute; left:0; top:8px; bottom:8px; width:3px; border-radius:0 3px 3px 0; background:var(--azul); }
+.lat-sup { border-top:1px solid var(--borda); border-radius:0 0 10px 10px; margin-top:6px; padding-top:4px; }
+body.lat-min .lateral { width:var(--lat-min); }
+body.lat-min .lateral .marca b, body.lat-min .lateral .aba span, body.lat-min .lat-sup span, body.lat-min .lat-grupo { display:none; }
+body.lat-min .lateral .marca { flex-direction:column; gap:8px; }
+body.lat-min .lat-rec { margin:0; transform:rotate(180deg); }
+body.lat-min .lateral .aba, body.lat-min .lat-sup { justify-content:center; padding:0; }
+body.lat-min .lateral .abas { gap:4px; padding-top:10px; }
+.topo { position:sticky; top:0; z-index:50; background:#fff; color:var(--txt); border-bottom:1px solid var(--borda); display:flex; align-items:center; gap:14px; min-height:var(--topo-h); padding:0 28px; flex-wrap:nowrap; }
+.topo-menu { display:none; border:0; background:none; color:var(--marinho); width:44px; height:44px; border-radius:10px; align-items:center; justify-content:center; cursor:pointer; margin-left:-10px; }
+.trilha { display:flex; align-items:center; gap:8px; font-size:13px; color:var(--txt3); min-width:0; }
+.trilha span::after { content:"/"; margin-left:8px; color:var(--ctrl); }
+.trilha b { font-size:15px; font-weight:500; color:var(--marinho); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.topo-dir { margin-left:auto; display:flex; align-items:center; gap:16px; min-width:0; }
+#uNome { font-size:13px; color:var(--txt2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:320px; }
+.simula { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--txt2); }
+.simula .ic { width:18px; height:18px; color:var(--azul); }
+.simula select { color:var(--txt); border:1px solid var(--ctrl); border-radius:8px; padding:0 8px; min-height:36px; background:#fff; max-width:220px; }
+.topo-dir .lnk.sair { display:flex; align-items:center; gap:6px; color:var(--txt2); min-height:40px; padding:0 8px; border-radius:8px; }
+.topo-dir .lnk.sair:hover { background:var(--page); color:var(--vermelho); }
+.topo-dir .lnk.sair .ic { width:18px; height:18px; }
+.lat-fundo { position:fixed; inset:0; z-index:69; background:rgba(10,25,45,.35); }
+/* área de trabalho e controles */
+.cfg { padding:24px 32px 40px; } .cfg-resumo { top:calc(var(--topo-h) + 20px); }
+.acomp { padding:20px 16px 30px; }
+.card { border-color:var(--borda); }
+.inp { border-color:var(--ctrl); min-height:44px; border-radius:8px; }
+.btn { min-height:44px; }
+.btn.sec { border-color:var(--ctrl); }
+:focus-visible { outline:2px solid var(--azul); outline-offset:2px; }
+.inp:focus-visible { outline:none; }
+.leads { padding:20px 24px; }
+.leads iframe { height:calc(100vh - var(--topo-h) - 48px); }
+.grid label, .kpis b, .inv b, .pd-total, .comp .v { font-variant-numeric:tabular-nums; }
+@media (min-width:901px) { .as-btn { display:none; } .as-painel { bottom:22px; } }
+@media (max-width:900px) {
+  #app, body.lat-min #app { padding-left:0; }
+  .lateral, body.lat-min .lateral { width:min(280px, 86vw); transform:translateX(-102%); box-shadow:none; }
+  body.lat-aberta .lateral { transform:none; box-shadow:8px 0 30px rgba(0,30,60,.2); }
+  body.lat-min .lateral .marca b, body.lat-min .lateral .aba span, body.lat-min .lat-sup span, body.lat-min .lat-grupo { display:revert; }
+  body.lat-min .lateral .marca { flex-direction:row; } body.lat-min .lateral .aba, body.lat-min .lat-sup { justify-content:flex-start; padding:0 12px; }
+  .lat-rec, body.lat-min .lat-rec { transform:none; }
+  .lat-rec .ic { transform:none; }
+  .topo-menu { display:flex; }
+  .topo { padding:0 14px; gap:8px; }
+  .trilha > span, #uNome { display:none; }
+  .simula > span { display:none; }
+  .simula select { max-width:130px; }
+  .topo-dir .lnk.sair span { display:none; }
+  .cfg { padding:16px 14px 32px; }
+  .leads { padding:12px; }
+}
+@media print { .lateral, .lat-fundo { display:none !important; } #app { padding-left:0 !important; } }
