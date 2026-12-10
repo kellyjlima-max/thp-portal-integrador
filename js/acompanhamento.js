@@ -135,23 +135,9 @@ async function renderPedidos() {
     window.onresize = ajusta;
   }
   document.querySelectorAll('.pd-visao [data-visao]').forEach(b => b.onclick = () => { pdVisao = b.dataset.visao; renderPedidos(); });
-  document.querySelectorAll('.pd-alterar[data-tag]').forEach(b => b.onclick = (e) => {
-    e.stopPropagation();
-    if (b.dataset.modo === 'implantado') pedirJustificativa(b.dataset.tag, b.dataset.ovs);
-    else solicitarAlteracao(b.dataset.tag);
-  });
-  document.querySelectorAll('.pd-cc[data-tag]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirCartaCorrecao(b.dataset.tag, b.dataset.cliente); });
-  document.querySelectorAll('.pd-acao[data-situacao]').forEach(b => b.onclick = async (e) => {
-    e.stopPropagation();
-    const cancelar = b.dataset.situacao === 'cancelar', p = PEDIDOS.find(x => String(x.id) === b.dataset.id);
-    if (!confirm(`${cancelar ? 'Cancelar' : 'Reabrir'} o pedido ${p ? p.tag + ' — ' + (p.cliente || '') : ''}?${cancelar ? '\nEle vai para Cancelados e fica como perdido no CRM.' : ''}`)) return;
-    b.disabled = true; b.textContent = '…';
-    try {
-      await api(`/api/pedidos/${b.dataset.id}/situacao`, { method: 'POST', body: JSON.stringify({ cancelar }) });
-      PEDIDOS = null; renderPedidos();
-    } catch (err) { if (err.message !== 'login') { alert(err.message); b.disabled = false; b.textContent = cancelar ? '✕ Cancelar' : '↺ Reabrir'; } }
-  });
-  document.querySelectorAll('.pd-mini[data-tag]').forEach(c => c.onclick = () => { $('busca').value = c.dataset.tag; pdVisao = 'lista'; filtroPd = ''; renderPedidos(); });
+  ligarBotoesPedido(document);
+  document.querySelectorAll('.pd-mini[data-tag]').forEach(c => c.onclick = () => abrirDetalhe(c.dataset.tag));
+  if (PD_DET) abrirDetalhe(PD_DET);  // mantém o painel aberto (e atualizado) depois de recarregar a lista
   $('pdDe').onchange = e => { pdDe = e.target.value; renderPedidos(); };
   $('pdAte').onchange = e => { pdAte = e.target.value; renderPedidos(); };
   $('pdOrdem').onchange = e => { pdOrdem = e.target.value; renderPedidos(); };
@@ -161,6 +147,58 @@ async function renderPedidos() {
   });
   if ($('pdLimpar')) $('pdLimpar').onclick = () => { pdDe = pdAte = ''; renderPedidos(); };
 }
+function ligarBotoesPedido(raiz) {
+  raiz.querySelectorAll('.pd-alterar[data-tag]').forEach(b => b.onclick = (e) => {
+    e.stopPropagation();
+    if (b.dataset.modo === 'implantado') pedirJustificativa(b.dataset.tag, b.dataset.ovs);
+    else solicitarAlteracao(b.dataset.tag);
+  });
+  raiz.querySelectorAll('.pd-cc[data-tag]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirCartaCorrecao(b.dataset.tag, b.dataset.cliente); });
+  raiz.querySelectorAll('.pd-acao[data-situacao]').forEach(b => b.onclick = async (e) => {
+    e.stopPropagation();
+    const cancelar = b.dataset.situacao === 'cancelar', p = PEDIDOS.find(x => String(x.id) === b.dataset.id);
+    if (!confirm(`${cancelar ? 'Cancelar' : 'Reabrir'} o pedido ${p ? p.tag + ' — ' + (p.cliente || '') : ''}?${cancelar ? '\nEle vai para Cancelados e fica como perdido no CRM.' : ''}`)) return;
+    b.disabled = true; b.textContent = '…';
+    try {
+      await api(`/api/pedidos/${b.dataset.id}/situacao`, { method: 'POST', body: JSON.stringify({ cancelar }) });
+      PEDIDOS = null; renderPedidos();
+    } catch (err) { if (err.message !== 'login') { alert(err.message); b.disabled = false; b.textContent = cancelar ? '✕ Cancelar' : '↺ Reabrir'; } }
+  });
+}
+
+// ── Painel lateral de detalhes (clique no cartão do quadro) ──
+let PD_DET = '';  // tag do pedido aberto no painel
+function painelDetalhe() {
+  let el = $('pdDet');
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'pdDet'; el.className = 'pd-det-fundo'; el.hidden = true;
+  el.innerHTML = '<aside class="pd-det" role="dialog" aria-label="Detalhes do pedido"><header><b id="pdDetTit"></b><button type="button" id="pdDetX" title="Fechar e voltar ao quadro">✕</button></header><div id="pdDetCorpo"></div></aside>';
+  document.body.appendChild(el);
+  $('pdDetX').onclick = fecharDetalhe;
+  el.onclick = e => { if (e.target === el) fecharDetalhe(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !el.hidden) fecharDetalhe(); });
+  return el;
+}
+function abrirDetalhe(tag) {
+  const p = (PEDIDOS || []).find(x => String(x.tag) === String(tag));
+  if (!p) { fecharDetalhe(); return; }
+  PD_DET = String(tag);
+  const el = painelDetalhe();
+  $('pdDetTit').textContent = `${titulo(p.cliente || p.titulo || '')} · [${p.tag}]`;
+  $('pdDetCorpo').innerHTML = cardPedido(p);
+  ligarBotoesPedido($('pdDetCorpo'));
+  document.querySelectorAll('.pd-mini.sel').forEach(x => x.classList.remove('sel'));
+  document.querySelector(`.pd-mini[data-tag="${CSS.escape(PD_DET)}"]`)?.classList.add('sel');
+  el.hidden = false; document.body.classList.add('pd-det-aberto');
+}
+function fecharDetalhe() {
+  PD_DET = '';
+  const el = $('pdDet'); if (el) el.hidden = true;
+  document.body.classList.remove('pd-det-aberto');
+  document.querySelectorAll('.pd-mini.sel').forEach(x => x.classList.remove('sel'));
+}
+
 // Situação da OV com o mesmo vocabulário para todas: a do Histórico do Easy quando existe ("Aberto",
 // "Faturado Parcial"…); senão traduz o status interno do CRM (pendente → Aberto etc.).
 const SIT_STATUS = { pendente: 'Aberto', parcial: 'Faturado parcial', faturado: 'Faturado', verificar: 'Em verificação', cancelado: 'Cancelado' };

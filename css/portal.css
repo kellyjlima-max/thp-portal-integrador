@@ -313,7 +313,7 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .pd-alt small { color:var(--txt2); font-size:12px; }
 .pd-cc, .pd-alterar { border:1px solid #c9d8ea; background:#fff; color:var(--azul); border-radius:8px; padding:6px 10px; font:600 13px inherit; font-family:inherit; cursor:pointer; }
 .pd-cc:hover, .pd-alterar:hover { background:var(--azul2); }
-.md-fundo { position:fixed; inset:0; z-index:80; background:rgba(10,25,45,.45); display:flex; align-items:center; justify-content:center; padding:16px; }
+.md-fundo { position:fixed; inset:0; z-index:1000; background:rgba(10,25,45,.45); display:flex; align-items:center; justify-content:center; padding:16px; }
 .md-fundo[hidden] { display:none; }
 .md-caixa { background:#fff; border-radius:16px; padding:20px 22px; width:560px; max-width:100%; max-height:calc(100vh - 32px); overflow:auto; box-shadow:0 20px 50px rgba(0,30,60,.3); }
 .md-caixa h3 { font-size:17px; color:var(--azul); margin-bottom:10px; }
@@ -332,3 +332,17 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 /* Aba Leads: página do weg-leads embutida */
 .leads { max-width:1400px; margin:0 auto; padding:10px 4px 0; }
 .leads iframe { width:100%; height:calc(100vh - 150px); min-height:560px; border:1px solid #e2e6ec; border-radius:12px; background:#f3f5f8; }
+
+/* Acompanhamento: painel lateral de detalhes do pedido (clique no cartão do quadro; fecha no ✕, Esc ou clicando fora) */
+.pd-det-fundo { position:fixed; inset:0; z-index:900; background:rgba(15,23,42,.18); }
+.pd-det-fundo[hidden] { display:none; }
+.pd-det { position:absolute; top:0; right:0; height:100%; width:min(620px, 100vw); background:#f6f8fb; box-shadow:-8px 0 30px rgba(0,30,60,.18); display:flex; flex-direction:column; animation:pdDetEntra .18s ease-out; }
+.pd-det header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; background:#00579d; color:#fff; }
+.pd-det header b { font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pd-det header button { flex:0 0 auto; border:0; background:rgba(255,255,255,.18); color:#fff; width:34px; height:34px; border-radius:8px; font-size:18px; cursor:pointer; }
+.pd-det header button:hover { background:rgba(255,255,255,.3); }
+#pdDetCorpo { overflow-y:auto; padding:12px; flex:1; }
+#pdDetCorpo > * { margin:0; }
+.pd-mini.sel { outline:2px solid #00579d; box-shadow:0 2px 10px rgba(0,87,157,.25); }
+body.pd-det-aberto { overflow:hidden; }
+@keyframes pdDetEntra { from { transform:translateX(30px); opacity:.4; } to { transform:none; opacity:1; } }
