@@ -1,10 +1,14 @@
 :root {
-  --azul:#00579d; --azul2:#e8f1fa; --bg:#f3f5f8; --card:#fff; --txt:#1b2430; --txt2:#5b6676; --txt3:#8a94a3;
-  --borda:#e2e6ec; --verde:#12a150; --amarelo:#d99a00; --vermelho:#d64545; --roxo:#7c3aed;
+  /* Identidade WEG/WEMOB (Manual de Comunicação WEMOB): principais #002E52 · #000 · #FFF; secundárias #00579D · #00BBE1 · #B7BEC8 */
+  --marinho:#002E52; --azul:#00579D; --ciano:#00BBE1; --cinza:#B7BEC8;
+  --azul2:#e6eff7; --bg:#f5f7f9; --card:#fff; --txt:#0b2238; --txt2:#4a6176; --txt3:#7d8c9b;
+  --borda:#d5dbe2; --verde:#0f8a5f; --amarelo:#b7791f; --vermelho:#c0392b; --roxo:#00579D;
+  --fonte:"Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --sombra:0 2px 10px rgba(0,46,82,.06);
 }
 * { box-sizing:border-box; margin:0; padding:0; }
 [hidden] { display:none !important; }
-html, body { background:var(--bg); color:var(--txt); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:15px; }
+html, body { background:var(--bg); color:var(--txt); font-family:var(--fonte); -webkit-font-smoothing:antialiased; font-size:15px; }
 button, input, select, textarea { font:inherit; color:inherit; }
 a { color:var(--azul); }
 .inp { width:100%; border:1px solid var(--borda); border-radius:10px; padding:9px 11px; background:#fff; }
@@ -346,3 +350,47 @@ table.comp { width:100%; border-collapse:collapse; font-size:13px; }
 .pd-mini.sel { outline:2px solid #00579d; box-shadow:0 2px 10px rgba(0,87,157,.25); }
 body.pd-det-aberto { overflow:hidden; }
 @keyframes pdDetEntra { from { transform:translateX(30px); opacity:.4; } to { transform:none; opacity:1; } }
+
+
+/* ═══ Tema WEG/WEMOB — padrão visual do portal (cabeçalho marinho, tipografia leve, bordas cinza-azuladas) ═══ */
+.topo { background:var(--marinho); padding:8px 20px; min-height:60px; }
+.marca b { font-weight:400; letter-spacing:.2px; }
+.aba { background:transparent; color:#fff; font-weight:400; border-radius:10px; padding:8px 14px; transition:background .18s; }
+.aba:hover { background:var(--azul); }
+.aba.on { background:#fff; color:var(--marinho); font-weight:500; }
+.simula select { border:1px solid rgba(255,255,255,.3); }
+.inp { border-color:var(--borda); border-radius:8px; min-height:40px; transition:border-color .18s, box-shadow .18s; }
+.inp:focus { border-color:var(--azul); box-shadow:0 0 0 3px rgba(0,187,225,.22); }
+.btn { font-weight:500; border-radius:10px; min-height:42px; transition:background .18s; }
+.btn:hover:not(:disabled) { background:var(--marinho); }
+.btn.sec { background:#fff; color:var(--marinho); border:1px solid var(--cinza); }
+.btn.sec:hover:not(:disabled) { background:var(--azul2); }
+.card { border-color:#e1e6eb; border-radius:14px; box-shadow:var(--sombra); padding:20px 22px; }
+.card h2 { font-size:18px; font-weight:300; color:var(--marinho); letter-spacing:-.2px; }
+.n { background:var(--marinho); font-weight:400; }
+.grid label { color:var(--marinho); font-size:12.5px; }
+.sub-h { color:var(--marinho); font-weight:500; letter-spacing:.8px; }
+.sub-h::after { content:""; flex:1; height:1px; background:#e1e6eb; }
+.seg label:has(input:checked) { border-color:var(--azul); background:var(--azul2); color:var(--marinho); }
+.chip { color:var(--marinho); border-color:var(--borda); }
+.chip.on { background:var(--marinho); border-color:var(--marinho); }
+.login-box h1 { font-weight:300; color:var(--marinho); }
+/* quadro de pedidos: colunas neutras com a cor da etapa só no filete; cartões limpos */
+.pd-col { background:#fff; border:1px solid #e1e6eb; border-top:3px solid var(--cor); box-shadow:var(--sombra); }
+.pd-col-h b { color:var(--marinho); font-weight:500; }
+.pd-mini { border-color:#e1e6eb; border-left-width:3px; box-shadow:none; }
+.pd-mini:hover { box-shadow:0 4px 14px rgba(0,46,82,.10); }
+.pd-det header { background:var(--marinho); }
+.pd-det header b { font-weight:400; }
+.as-btn { background:var(--marinho); }
+/* celular: cabeçalho compacto e abas roláveis */
+@media (max-width:767px) {
+  .topo { padding:8px 12px; gap:8px; }
+  .abas { overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; max-width:100%; }
+  .abas::-webkit-scrollbar { display:none; }
+  .aba { white-space:nowrap; padding:7px 12px; }
+  .card { padding:16px; border-radius:12px; }
+  .pd-det { width:100vw; }
+}
+/* cabeçalho em 2 linhas: marca + "ver como/sair" em cima, abas embaixo */
+.topo .abas { order:3; flex-basis:100%; }

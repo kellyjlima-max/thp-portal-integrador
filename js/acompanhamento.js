@@ -58,8 +58,9 @@ function passoPedido(p) {  // índice do último passo concluído (0..5) e se fo
 const BUCKETS = [['implantar', 'Implantar pedido'], ['liberacao', 'Aguardando liberação do pedido'], ['pagamento', 'Aguardando pagamento'],
   ['credito', 'Em liberação no crédito'], ['faturamento', 'Aguardando faturamento'], ['rota', 'Em rota de entrega'],
   ['entregue', 'Entregue'], ['cancelados', 'Cancelados']];
-const COR_BUCKET = { implantar: '#64748b', liberacao: '#d97706', pagamento: '#ea580c', credito: '#7c3aed',
-  faturamento: '#0891b2', rota: '#2563eb', entregue: '#16a34a', cancelados: '#dc2626' };
+// cores das etapas na paleta WEG/WEMOB: do cinza (início) ao ciano/azul e marinho (entregue)
+const COR_BUCKET = { implantar: '#8a95a3', liberacao: '#00BBE1', pagamento: '#0099cc', credito: '#007bb8',
+  faturamento: '#00579D', rota: '#1b4f82', entregue: '#002E52', cancelados: '#B7BEC8' };
 function grupoPedido(p) {
   const { n, canc } = passoPedido(p);
   if (canc) return 'cancelados';
