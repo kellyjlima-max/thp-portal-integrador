@@ -22,6 +22,7 @@ const ICP = {
   cartao: IC_('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>'), lapis: IC_('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
   reabrir: IC_('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'), quadro: IC_('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/>'),
   cal: IC_('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'), seta: IC_('<path d="m9 18 6-6-6-6"/>'),
+  alerta: IC_('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
   lista: IC_('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
 };
 const PASSOS = ['Pedido enviado à THP', 'OV implantada', 'OV liberada', 'Pagamento efetuado', 'Faturado', 'Entregue'];
@@ -166,6 +167,7 @@ function ligarBotoesPedido(raiz) {
     else solicitarAlteracao(b.dataset.tag);
   });
   raiz.querySelectorAll('.pd-cc[data-tag]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirCartaCorrecao(b.dataset.tag, b.dataset.cliente); });
+  raiz.querySelectorAll('[data-avaria]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirAvaria(b.dataset); });
   raiz.querySelectorAll('[data-nf]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirNfManual(b.dataset); });
   raiz.querySelectorAll('.pd-acao[data-situacao]').forEach(b => b.onclick = async (e) => {
     e.stopPropagation();
@@ -273,12 +275,16 @@ function cardPedido(p, naGaveta) {
   const ovEmailHtml = '';
   const nfHtml = nfs.map(f => `<div class="pd-nf">${ICP.nota}<span><b>${TIPO_NF[f.tipo] || 'NF'}${f.nf ? ' ' + esc(f.nf) : ' emitida'}</b> · ${fData(f.emissao)}${f.valor ? ' · ' + fMoeda(f.valor) : ''}${f.ov ? ` · OV ${esc(f.ov)}` : ''}${f.remessaOv ? ` · remessa na OV ${esc(f.remessaOv)}` : ''}${f.transportadora ? ` · ${esc(f.transportadora)}` : ''}</span></div>`).join('');
   const ovAtiva = linhasOv.filter(o => !ehCanc(o)).map(o => o.ov);
-  const acoesThp = PD_CFG.podeCancelar ? `<div class="pd-alt pd-thp">
-      ${canc ? '' : `<button class="pd-alterar" type="button" data-nf="${p.id}" data-ov="${esc(ovAtiva[0] || '')}" data-cod="${esc(p.codigoCliente || '')}" data-valor="${esc(p.valor == null ? '' : String(p.valor))}" title="Para pedidos que não aparecem no Easy da THP (ex.: implantados pela AV Tech)">${ICP.nota}Informar nota fiscal</button>`}
+  const temNf = nfs.length > 0 || n >= 4;
+  const acoesThp = PD_CFG.podeCancelar && (canc || n < 4 || !temNf) ? `<div class="pd-alt pd-thp">
+      ${canc || temNf ? '' : `<button class="pd-alterar" type="button" data-nf="${p.id}" data-ov="${esc(ovAtiva[0] || '')}" data-cod="${esc(p.codigoCliente || '')}" data-valor="${esc(p.valor == null ? '' : String(p.valor))}" title="Para pedidos que não aparecem no Easy da THP (ex.: implantados pela AV Tech)">${ICP.nota}Informar nota fiscal</button>`}
       ${canc ? `<button class="pd-acao" data-situacao="reabrir" data-id="${p.id}" type="button" title="Volta para Pedido Ganho">${ICP.reabrir}Reabrir pedido</button>`
-             : `<button class="pd-acao perigo" data-situacao="cancelar" data-id="${p.id}" type="button" title="Move para Cancelados (perdido no CRM); pede justificativa">${ICP.x}Cancelar pedido</button>`}
+             : n >= 4 ? '<span></span>' : `<button class="pd-acao perigo" data-situacao="cancelar" data-id="${p.id}" type="button" title="Move para Cancelados (perdido no CRM); pede justificativa">${ICP.x}Cancelar pedido</button>`}
     </div>` : '';
-  const acoes = botoesAlteracao(p, n, canc, ovAtiva) + acoesThp;
+  // faturado/entregue: o integrador pode relatar avaria no material recebido
+  const avaria = !canc && n >= 4 ? `<div class="pd-alt"><button class="pd-alterar" type="button" data-avaria="${p.id}" data-cliente="${esc(p.cliente || '')}" data-nfs="${esc(nfs.map(f => f.nf).filter(Boolean).join(','))}" data-ovs="${esc(ovAtiva.join(','))}">${ICP.alerta}Informar avaria</button>
+      <small>Material chegou danificado? Relate com fotos da NF (verso anotado) e do descarregamento.</small></div>` : '';
+  const acoes = botoesAlteracao(p, n, canc, ovAtiva) + avaria + acoesThp;
   return `
     <div class="card pd-card${naGaveta ? ' na-gaveta' : ''}">
       ${naGaveta ? '' : `<div class="pd-cab">
@@ -357,6 +363,55 @@ function pedirCancelamento(id, p) {
       PEDIDOS = null; fecharDetalhe(); renderPedidos();
     },
   });
+}
+
+// Fotos ficam leves antes de subir (o e-mail da THP aceita ~3,5 MB no total): reduz para 1600 px e JPEG 75%.
+function fotoLeve(f) {
+  return new Promise(res => {
+    if (!/^image\//.test(f.type) || /hei[cf]/i.test(f.type)) {  // PDF/HEIC: vai como veio
+      const r = new FileReader(); r.onload = () => res({ nome: f.name, base64: String(r.result).split(',')[1] }); r.readAsDataURL(f); return;
+    }
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); res({ nome: f.name.replace(/\.[^.]+$/, '') + '.jpg', base64: c.toDataURL('image/jpeg', 0.75).split(',')[1] });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); const r = new FileReader(); r.onload = () => res({ nome: f.name, base64: String(r.result).split(',')[1] }); r.readAsDataURL(f); };
+    img.src = url;
+  });
+}
+function pedirAvaria(d) {
+  const hoje = new Date().toLocaleDateString('sv-SE');
+  abrirModal({
+    titulo: 'Informar avaria na entrega', ok: 'Enviar relato à THP',
+    html: `<p class="nota"><b>${esc(d.cliente || '')}</b>${d.nfs ? ` · NF ${esc(d.nfs.replace(/,/g, ', '))}` : ''}. O relato vai por e-mail para a THP abrir a ocorrência com a WEG e a transportadora.</p>
+      <div class="av-alerta">${ICP.alerta}<div><b>Obrigatório: NF recebida, frente e VERSO.</b> No verso da NF, anote a avaria no ato do recebimento (o que estava danificado e a quantidade), com nome, assinatura e data de quem recebeu. Sem essa anotação a transportadora pode recusar a indenização.</div></div>
+      <label>Data do recebimento<input class="inp" id="avData" type="date" max="${hoje}" value="${hoje}"></label>
+      <label>O que aconteceu? *<textarea class="inp" id="avDesc" rows="4" placeholder="Itens avariados (ex.: 2 módulos com vidro trincado), quantidade, estado da embalagem e como foi constatado."></textarea></label>
+      <label>Fotos da NF recebida (frente e verso com a anotação) *<input class="inp" id="avNf" type="file" accept="image/*,application/pdf" multiple></label>
+      <div class="av-prev" id="avNfPrev"></div>
+      <label>Fotos do descarregamento que mostrem a avaria *<input class="inp" id="avFotos" type="file" accept="image/*" multiple></label>
+      <div class="av-prev" id="avFotosPrev"></div>
+      <p class="nota pq">Até 12 arquivos. As fotos são reduzidas automaticamente antes do envio.</p>`,
+    aoConfirmar: async () => {
+      const desc = $('avDesc').value.trim(), nf = [...$('avNf').files], fo = [...$('avFotos').files];
+      if (desc.length < 15) { $('mdErro').textContent = 'Descreva o que aconteceu (itens, quantidade e como foi constatado).'; return false; }
+      if (!nf.length) { $('mdErro').textContent = 'Anexe a NF recebida, frente e verso com a anotação da avaria.'; return false; }
+      if (!fo.length) { $('mdErro').textContent = 'Anexe ao menos uma foto do descarregamento que mostre a avaria.'; return false; }
+      if (nf.length + fo.length > 12) { $('mdErro').textContent = 'Envie no máximo 12 arquivos.'; return false; }
+      $('mdOk').textContent = 'Enviando…';
+      try {
+        const r = await api('/api/avaria', { method: 'POST', body: JSON.stringify({ tag: d.avaria, descricao: desc, recebidoEm: $('avData').value,
+          nfs: (d.nfs || '').split(',').filter(Boolean), ovs: (d.ovs || '').split(',').filter(Boolean),
+          fotosNf: await Promise.all(nf.map(fotoLeve)), fotosDescarga: await Promise.all(fo.map(fotoLeve)) }) });
+        alert(r.teste ? 'Login THP: simulação — nada foi enviado. Com o login do integrador, o relato vai por e-mail para a THP.'
+          : 'Relato de avaria enviado à THP. Você recebe uma cópia do e-mail.');
+      } finally { $('mdOk').textContent = 'Enviar relato à THP'; }
+    },
+  });
+  const prev = (inp, alvo) => { $(inp).onchange = () => { $(alvo).innerHTML = [...$(inp).files].map(f => /^image\//.test(f.type) ? `<img src="${URL.createObjectURL(f)}" alt="">` : `<span>${esc(f.name)}</span>`).join(''); }; };
+  prev('avNf', 'avNfPrev'); prev('avFotos', 'avFotosPrev');
 }
 
 function pedirNfManual(d) {

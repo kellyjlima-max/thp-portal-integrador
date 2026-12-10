@@ -710,3 +710,10 @@ body.lat-min .lat-rec { margin:0; }
 .pd-acao { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 4px; border:0; background:none; font-size:var(--fs-sm); color:var(--txt2); cursor:pointer; }
 .pd-acao:hover { color:var(--azul); }
 .pd-acao.perigo:hover, .pd-acao.perigo:focus-visible { color:var(--vermelho); }
+
+/* Avaria na entrega */
+.av-alerta { display:flex; gap:10px; margin:12px 0 4px; padding:12px 14px; border-radius:10px; background:#fff4d6; border:1px solid #f1d58a; color:#6b4a00; font-size:var(--fs-sm); line-height:1.45; }
+.av-alerta .ic-s { flex:0 0 18px; width:18px; height:18px; color:#b7791f; margin-top:1px; }
+.av-prev { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.av-prev img { width:64px; height:64px; object-fit:cover; border-radius:8px; border:1px solid var(--borda); }
+.av-prev span { font-size:var(--fs-xs); color:var(--txt2); padding:4px 8px; background:var(--bg); border-radius:6px; }
