@@ -38,6 +38,7 @@
       <button class="aba" data-aba="acomp" id="abaAcomp" type="button" hidden>Acompanhamento de pedidos</button>
       <button class="aba" data-aba="verba" type="button">💰 Verba de marketing</button>
       <button class="aba" data-aba="leads" type="button" title="Leads repassados pela THP: fazendas, empresas, mapa e funil">🎯 Leads</button>
+      <button class="aba" data-aba="recarga" type="button" title="Dimensionador de estações de recarga WEMOB para veículos elétricos">⚡ Recarga VE</button>
     </nav>
     <div class="topo-dir">
       <label class="simula" id="simulaBox" hidden>👁 Ver como integrador<select id="simula"></select></label>
@@ -252,6 +253,11 @@
   <main id="vLeads" class="leads" hidden>
     <p class="nota" id="ldNota">Carregando seus leads…</p>
     <iframe id="ldFrame" title="Leads THP" allow="geolocation; clipboard-write" hidden></iframe>
+  </main>
+
+  <!-- ── Aba: Dimensionador de estações de recarga WEMOB (emobility.thprep.com.br em modo integrador) ── -->
+  <main id="vRecarga" class="leads" hidden>
+    <iframe id="rcFrame" title="Dimensionador de estações de recarga" allow="clipboard-write"></iframe>
   </main>
 
   <!-- ── Assistente de dúvidas ── -->

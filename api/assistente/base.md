@@ -90,3 +90,6 @@ Alteração e carta de correção: veja "Gerar e enviar o pedido". Cancelamento:
 
 ## Aba Leads
 - A aba 🎯 Leads mostra os leads repassados pela THP (fazendas, empresas, mapa e funil), com o mesmo login do portal: não precisa entrar de novo. Lá o integrador atualiza o andamento de cada lead e baixa a lista em Excel.
+
+## Aba Recarga VE
+- A aba ⚡ Recarga VE é o dimensionador de estações de recarga WEMOB: o integrador escolhe o tipo de local e o uso (veículos por dia, tempo conectado, potência disponível) e vê quantos carregadores, qual potência, se precisa de gestão de carga e a economia estimada. Pode imprimir/salvar em PDF. Para o orçamento, fale com a THP.

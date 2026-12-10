@@ -129,6 +129,8 @@ document.querySelectorAll('.aba').forEach(b => b.onclick = () => {
   $('vAcomp').hidden = ABA !== 'acomp';
   $('vVerba').hidden = ABA !== 'verba';
   $('vLeads').hidden = ABA !== 'leads';
+  $('vRecarga').hidden = ABA !== 'recarga';
+  if (ABA === 'recarga' && !$('rcFrame').src) $('rcFrame').src = 'https://emobility.thprep.com.br/?modo=integrador';
   if (ABA === 'leads') abrirLeads();
   if (ABA === 'verba') abrirVerba();
   if (ABA === 'acomp') { if (!pdDe && PEDIDOS === null) pdDe = diasAtras(30); renderPedidos(); }
