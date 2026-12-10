@@ -766,3 +766,6 @@ body.lat-min .lat-rec { margin:0; }
   .pf-grid3 { grid-template-columns:1fr; }
   .perf { padding:16px 4px 40px; }
 }
+.pf-kpis { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+.pf-kpi b { font-size:22px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@media (max-width:700px) { .pf-kpis { grid-template-columns:1fr 1fr; } .pf-kpi b { font-size:var(--fs-md); } }
