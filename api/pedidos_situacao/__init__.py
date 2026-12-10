@@ -12,6 +12,6 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
         b = req.get_json()
     except ValueError:
         b = {}
-    d = crm({"acao": "pedidoSituacao", "dealId": int(req.route_params.get("id")), "cancelar": bool(b.get("cancelar")),
+    d = crm({"acao": "pedidoSituacao", "dealId": int(req.route_params.get("id")), "cancelar": bool(b.get("cancelar")), "justificativa": str(b.get("justificativa") or "")[:500],
              "por": p.get("email") or p.get("nome") or "THP"})
     return resposta(d)

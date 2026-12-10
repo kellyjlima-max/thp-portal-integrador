@@ -56,13 +56,17 @@ function passoPedido(p) {  // índice do último passo concluído (0..5) e se fo
   // Liberada só quando a WEG responde o e-mail de liberação ("OV … Liberada") ou já saiu NF. OV no Easy ≠ liberada.
   if (ovs.length || nfs.length || (p.ovsEmail || []).length) n = 1;
   if ((p.ovsEmail || []).some(o => o.liberada)) n = 2;
+  // Só a nota de venda (faturamento futuro / financiamento): a OV já foi liberada, mas a remessa só sai depois do
+  // pagamento — o pedido continua em "Aguardando pagamento" (e depois crédito/faturamento), não em "Faturado".
+  const soVenda = nfs.length > 0 && nfs.every(f => f.tipo === 'venda');
+  if (soVenda) n = Math.max(n, 2);
   if (pagoPedido(p) || p.liberacaoFinanceira) n = 3;  // comprovante de pagamento recebido por e-mail (ou já liberado no crédito)
-  if (nfs.length || ovs.some(o => o.status === 'faturado' || o.status === 'parcial')) n = 4;
+  if (!soVenda && (nfs.length || ovs.some(o => o.status === 'faturado' || o.status === 'parcial'))) n = 4;
   // Entregue = ~12 dias corridos depois da NF que leva o material (o CRM põe o negócio em "Entregue" já no
   // faturamento). Sem data de NF, vale a etapa do CRM.
   const pe = previsaoEntrega(p);
-  if (pe ? n >= 4 && pe <= new Date().toLocaleDateString('sv-SE') : /entregue/i.test(p.etapa || '')) n = 5;
-  return { n, canc };
+  if (pe ? n >= 4 && pe <= new Date().toLocaleDateString('sv-SE') : !soVenda && /entregue/i.test(p.etapa || '')) n = 5;
+  return { n, canc, soVenda };
 }
 // Mesmas colunas do quadro do Planner da THP (bucket = etapa em que o pedido está)
 const BUCKETS = [['implantar', 'Implantar pedido'], ['liberacao', 'Aguardando liberação do pedido'], ['pagamento', 'Aguardando pagamento'],
@@ -75,22 +79,16 @@ function grupoPedido(p) {
   const { n, canc } = passoPedido(p);
   if (canc) return 'cancelados';
   if (n >= 5) return 'entregue';
-  if (n === 4) { const nf = nfsPedido(p); return nf.length && nf.every(f => f.tipo === 'venda') ? 'faturamento' : 'rota'; }  // só nota de venda (financiamento) = falta a remessa
+  if (n === 4) return 'rota';
   if (n === 3 && p.liberacaoFinanceira) return 'faturamento';  // liberado no crédito (RITM) → faturar em até 7 dias úteis
   return ['implantar', 'liberacao', 'pagamento', 'credito'][n];
 }
 function cardMini(p) {
   const ov = [...(p.ovs || []).map(o => o.ov), ...(p.ovsEmail || []).map(o => o.ov)][0];
   return `<div class="pd-mini" data-tag="${esc(p.tag)}" title="Abrir detalhes" tabindex="0" role="button" style="border-left-color:${COR_BUCKET[grupoPedido(p)] || '#94a3b8'}">
-    <div class="pd-mini-top"><span class="pd-tag">Pedido ${esc(p.tag)}</span></div>
-    <b class="pd-mini-cli">${esc(p.cliente || p.titulo || '')}</b>
+    <div class="pd-mini-l1"><b class="pd-mini-cli">${esc(p.cliente || p.titulo || '')}</b><span class="pd-mini-seta">${ICP.seta}</span></div>
     <div class="pd-mini-val">${fMoeda(p.valor)}</div>
-    ${ov || p.pagamentoEm != null ? `<div class="pd-mini-meta">${ov ? `<span>OV ${esc(ov)}</span>` : ''}${p.pagamentoEm != null ? `<span class="pd-st ok">${ICP.cartao}pago</span>` : ''}</div>` : ''}
-    <div class="pd-mini-rod"><span class="pd-mini-data">${ICP.cal}${fData(dataPd(p))}</span>
-    ${PD_CFG.podeCancelar ? (grupoPedido(p) === 'cancelados'
-      ? `<button class="pd-acao" data-situacao="reabrir" data-id="${p.id}" title="Volta para Pedido Ganho">${ICP.reabrir}Reabrir</button>`
-      : `<button class="pd-acao" data-situacao="cancelar" data-id="${p.id}" title="Move para Cancelados (marca como perdido no CRM)">${ICP.x}Cancelar</button>`) : ''}
-    <span class="pd-mini-seta">${ICP.seta}</span></div></div>`;
+    <div class="pd-mini-meta"><span>${esc(p.tag)}</span><span>${fData(dataPd(p))}</span>${ov ? `<span>OV ${esc(ov)}</span>` : ''}${p.pagamentoEm != null ? `<span class="pd-st ok">${ICP.cartao}pago</span>` : ''}</div></div>`;
 }
 async function renderPedidos() {
   $('chips').innerHTML = ''; $('lista').style.display = 'none';
@@ -168,10 +166,12 @@ function ligarBotoesPedido(raiz) {
     else solicitarAlteracao(b.dataset.tag);
   });
   raiz.querySelectorAll('.pd-cc[data-tag]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirCartaCorrecao(b.dataset.tag, b.dataset.cliente); });
+  raiz.querySelectorAll('[data-nf]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirNfManual(b.dataset); });
   raiz.querySelectorAll('.pd-acao[data-situacao]').forEach(b => b.onclick = async (e) => {
     e.stopPropagation();
     const cancelar = b.dataset.situacao === 'cancelar', p = PEDIDOS.find(x => String(x.id) === b.dataset.id);
-    if (!confirm(`${cancelar ? 'Cancelar' : 'Reabrir'} o pedido ${p ? p.tag + ' — ' + (p.cliente || '') : ''}?${cancelar ? '\nEle vai para Cancelados e fica como perdido no CRM.' : ''}`)) return;
+    if (cancelar) return pedirCancelamento(b.dataset.id, p);
+    if (!confirm(`Reabrir o pedido ${p ? p.tag + ' — ' + (p.cliente || '') : ''}?`)) return;
     b.disabled = true; b.textContent = '…';
     try {
       await api(`/api/pedidos/${b.dataset.id}/situacao`, { method: 'POST', body: JSON.stringify({ cancelar }) });
@@ -227,7 +227,7 @@ function situacaoOv(o) {
   return SIT_STATUS[o.status] || '–';
 }
 function cardPedido(p, naGaveta) {
-  const { n, canc } = passoPedido(p), ovs = p.ovs || [];
+  const { n, canc, soVenda: soNfVenda } = passoPedido(p), ovs = p.ovs || [];
   // verde = etapa concluída · listrado azul = etapa em andamento (a próxima) · cinza = ainda não
   const tl = PASSOS.map((nome, i) => `<div class="${canc ? '' : i <= n ? 'ok' : i === n + 1 ? 'at' : ''}" title="${i <= n ? 'Concluído' : i === n + 1 ? 'Em andamento' : 'Pendente'}"><i></i><small>${nome}</small></div>`).join('');
   const nfs = nfsPedido(p);
@@ -235,7 +235,7 @@ function cardPedido(p, naGaveta) {
   const etapa = canc ? 'Cancelado' : n >= 5 ? 'Entregue' :
     n === 4 ? (soVenda ? 'Nota de venda emitida · aguardando remessa' : (ovs.some(o => o.status === 'parcial') ? 'Faturado parcial · material enviado' : 'Faturado · material enviado') + (previsaoEntrega(p) ? ` · entrega prevista até ${fData(previsaoEntrega(p))}` : '')) :
     n === 3 ? (p.liberacaoFinanceira ? `Liberado no crédito${p.liberacaoFinanceira.em ? ' em ' + fData(p.liberacaoFinanceira.em) : ''} · faturamento até ${fData(diasUteis(p.liberacaoFinanceira.em, 7))}` : 'Pagamento efetuado · aguardando liberação no crédito') :
-    n === 2 ? 'OV liberada · aguardando pagamento' :
+    n === 2 ? (soNfVenda ? 'NF de venda emitida (faturamento futuro) · aguardando pagamento' : 'OV liberada · aguardando pagamento') :
     n === 1 ? 'OV implantada · aguardando liberação da WEG' :
     'Pedido enviado à THP · aguardando implantação da OV';
   const libDe = ov => (p.ovsEmail || []).find(o => String(o.ov) === String(ov));
@@ -272,7 +272,13 @@ function cardPedido(p, naGaveta) {
       </div>`).join('');
   const ovEmailHtml = '';
   const nfHtml = nfs.map(f => `<div class="pd-nf">${ICP.nota}<span><b>${TIPO_NF[f.tipo] || 'NF'}${f.nf ? ' ' + esc(f.nf) : ' emitida'}</b> · ${fData(f.emissao)}${f.valor != null ? ' · ' + fMoeda(f.valor) : ''}${f.ov ? ` · OV ${esc(f.ov)}` : ''}${f.remessaOv ? ` · remessa na OV ${esc(f.remessaOv)}` : ''}${f.transportadora ? ` · ${esc(f.transportadora)}` : ''}</span></div>`).join('');
-  const acoes = botoesAlteracao(p, n, canc, linhasOv.filter(o => !ehCanc(o)).map(o => o.ov));
+  const ovAtiva = linhasOv.filter(o => !ehCanc(o)).map(o => o.ov);
+  const acoesThp = PD_CFG.podeCancelar ? `<div class="pd-alt pd-thp">
+      ${canc ? '' : `<button class="pd-alterar" type="button" data-nf="${p.id}" data-ov="${esc(ovAtiva[0] || '')}" data-cod="${esc(p.codigoCliente || '')}" data-valor="${esc(p.valor == null ? '' : String(p.valor))}" title="Para pedidos que não aparecem no Easy da THP (ex.: implantados pela AV Tech)">${ICP.nota}Informar nota fiscal</button>`}
+      ${canc ? `<button class="pd-acao" data-situacao="reabrir" data-id="${p.id}" type="button" title="Volta para Pedido Ganho">${ICP.reabrir}Reabrir pedido</button>`
+             : `<button class="pd-acao perigo" data-situacao="cancelar" data-id="${p.id}" type="button" title="Move para Cancelados (perdido no CRM); pede justificativa">${ICP.x}Cancelar pedido</button>`}
+    </div>` : '';
+  const acoes = botoesAlteracao(p, n, canc, ovAtiva) + acoesThp;
   return `
     <div class="card pd-card${naGaveta ? ' na-gaveta' : ''}">
       ${naGaveta ? '' : `<div class="pd-cab">
@@ -283,13 +289,14 @@ function cardPedido(p, naGaveta) {
         ${naGaveta ? '<h4>Andamento</h4>' : ''}
         <div class="pd-etapa ${canc ? 'canc' : n >= 5 ? 'fim' : ''}">${etapa}</div>
         <div class="pd-tl ${canc ? 'canc' : ''}">${tl}</div>
+        ${soNfVenda && !canc ? `<div class="pd-info">${ICP.nota}Só a NF de venda foi emitida; a NF de remessa (que leva o material) sai depois do pagamento.</div>` : ''}
         ${pagoPedido(p) ? `<div class="pd-info ok">${ICP.cartao}Comprovante de pagamento recebido${p.pagamentoEm ? ' em ' + fData(p.pagamentoEm) : ''}</div>` : ''}
         ${!canc && n === 3 && prev && prev.slice(0, 10) >= new Date().toLocaleDateString('sv-SE') ? `<div class="pd-info">${ICP.relogio}Previsão de faturamento: <b>${fData(prev)}</b></div>` : ''}
         ${naGaveta && p.titulo ? `<div class="pd-info">${esc(p.titulo)}</div>` : ''}
       </section>
       ${ovHtml || ovEmailHtml ? `<section class="pd-bloco"><h4>Ordens de venda</h4>${ovHtml}${ovEmailHtml}</section>` : ''}
       ${nfHtml ? `<section class="pd-bloco"><h4>Notas fiscais</h4>${nfHtml}</section>` : ''}
-      ${acoes ? `<section class="pd-bloco"><h4>Alterações</h4>${acoes}</section>` : ''}
+      ${acoes ? `<section class="pd-bloco"><h4>Ações</h4>${acoes}</section>` : ''}
       ${!ovHtml && !ovEmailHtml && !nfHtml ? '<div class="pd-info vazio-ov">A OV aparece aqui assim que o pedido for implantado na WEG.</div>' : ''}
     </div>`;
 }
@@ -336,6 +343,42 @@ function abrirModal({ titulo, html, ok, aoConfirmar }) {
     finally { $('mdOk').disabled = false; }
   };
   const f = $('mdCorpo').querySelector('textarea, input'); if (f) f.focus();
+}
+
+function pedirCancelamento(id, p) {
+  abrirModal({
+    titulo: `Cancelar o pedido ${p ? p.tag : ''}`, ok: 'Confirmar cancelamento',
+    html: `<p class="nota">${p ? `<b>${esc(p.cliente || '')}</b> · ${fMoeda(p.valor)}<br>` : ''}O pedido vai para <b>Cancelados</b> e fica como perdido no CRM. A justificativa fica registrada no histórico do pedido.</p>
+      <label>Justificativa do cancelamento *<textarea class="inp" id="mdJust" rows="3" placeholder="ex.: cliente desistiu; pedido duplicado; pagamento não realizado no prazo…"></textarea></label>`,
+    aoConfirmar: async () => {
+      const just = $('mdJust').value.trim();
+      if (just.length < 5) { $('mdErro').textContent = 'Escreva a justificativa do cancelamento.'; return false; }
+      await api(`/api/pedidos/${id}/situacao`, { method: 'POST', body: JSON.stringify({ cancelar: true, justificativa: just }) });
+      PEDIDOS = null; fecharDetalhe(); renderPedidos();
+    },
+  });
+}
+
+function pedirNfManual(d) {
+  const hoje = new Date().toLocaleDateString('sv-SE');
+  abrirModal({
+    titulo: 'Informar nota fiscal', ok: 'Registrar NF',
+    html: `<p class="nota">Use para pedidos que não aparecem no Easy da THP (ex.: implantados por outro representante). A NF entra no acompanhamento do pedido.</p>
+      <div class="md-grid">
+        <label class="md-l2">Nº da NF *<input class="inp" id="mdNf" inputmode="numeric" placeholder="ex.: 2105"></label>
+        <label class="md-l2">Emissão *<input class="inp" id="mdNfData" type="date" max="${hoje}"></label>
+        <label class="md-l2">OV<input class="inp" id="mdNfOv" inputmode="numeric" value="${esc(d.ov || '')}"></label>
+        <label class="md-l2">Valor (R$)<input class="inp" id="mdNfValor" inputmode="decimal" placeholder="opcional"></label>
+      </div>
+      <p class="nota pq">OV começando com 5 = nota de venda (faturamento futuro); as demais contam como faturamento.</p>`,
+    aoConfirmar: async () => {
+      const nf = $('mdNf').value.trim(), em = $('mdNfData').value;
+      if (!nf) { $('mdErro').textContent = 'Informe o número da NF.'; return false; }
+      if (!em) { $('mdErro').textContent = 'Informe a data de emissão.'; return false; }
+      await api(`/api/pedidos/${d.nf}/nf`, { method: 'POST', body: JSON.stringify({ nf, emissao: em, ov: $('mdNfOv').value.trim(), valor: $('mdNfValor').value.trim(), codigoCliente: d.cod || '' }) });
+      PEDIDOS = null; renderPedidos();
+    },
+  });
 }
 
 function pedirJustificativa(tag, ovs) {
