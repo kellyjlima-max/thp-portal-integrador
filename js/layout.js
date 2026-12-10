@@ -32,5 +32,25 @@
   };
   document.querySelectorAll('.aba').forEach(b => b.addEventListener('click', () => { trilha(); if (celular()) fecharGaveta(false); }));
   g('latSup').onclick = () => { if (celular()) fecharGaveta(false); g('asBtn').click(); };
+  // Celular: resumo do pedido vira uma folha recolhível presa ao rodapé, com o investimento total sempre à vista
+  const vp = g('vPedido'), res = vp && vp.querySelector('.cfg-resumo');
+  if (res) {
+    const barra = document.createElement('div');
+    barra.className = 'resumo-barra'; barra.id = 'rBarra';
+    barra.innerHTML = '<div class="rb-txt"><small id="rbRot">Investimento total</small><b id="rbTotal">–</b></div><button type="button" class="btn" id="rbVer" aria-expanded="false" aria-controls="rFolhaRes"><span id="rbVerTxt">Ver resumo</span><svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>';
+    vp.appendChild(barra); res.id = res.id || 'rFolhaRes';
+    const copiaTotal = () => {
+      const bess = g('rTotal') && g('rTotal').closest('.inv') && g('rTotal').closest('.inv').style.display === 'none';
+      g('rbRot').textContent = bess ? 'Pedido BESS' : 'Investimento total';
+      g('rbTotal').textContent = bess ? 'Finalizar e enviar' : (g('rTotal') ? g('rTotal').textContent : '–');
+    };
+    if (g('rTotal')) new MutationObserver(copiaTotal).observe(g('rTotal'), { childList: true, characterData: true, subtree: true });
+    const abrirRes = abre => { corpo.classList.toggle('resumo-aberto', abre); g('rbVerTxt').textContent = abre ? 'Fechar' : 'Ver resumo'; g('rbVer').setAttribute('aria-expanded', String(abre)); };
+    g('rbVer').onclick = () => { copiaTotal(); abrirRes(!corpo.classList.contains('resumo-aberto')); };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && corpo.classList.contains('resumo-aberto')) abrirRes(false); });
+    const marcaAba = () => { const b = document.querySelector('.aba.on'); corpo.classList.toggle('na-aba-pedido', !!b && (b.dataset.aba === 'pedido' || b.dataset.aba === 'bess')); abrirRes(false); copiaTotal(); };
+    document.querySelectorAll('.aba').forEach(b => b.addEventListener('click', marcaAba));
+    marcaAba();
+  }
   trilha(); marcarRec();
 })();

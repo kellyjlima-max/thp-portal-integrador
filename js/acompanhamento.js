@@ -14,6 +14,16 @@ let PEDIDOS = null, PD_CFG = { ativo: false }, pdComo = '', filtroPd = '', pdVis
 const dataPd = p => String(p.criadoEm || '').slice(0, 10);  // data do pedido (AAAA-MM-DD)
 const diasAtras = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('sv-SE'); };  // AAAA-MM-DD no fuso local
 const fMoeda = v => v == null ? '–' : 'R$ ' + fmt(v, 2);
+// Ícones outline (mesmo traço do menu lateral) para o quadro e a gaveta de detalhes
+const IC_ = d => `<svg class="ic-s" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICP = {
+  ok: IC_('<path d="M20 6 9 17l-5-5"/>'), x: IC_('<path d="M18 6 6 18M6 6l12 12"/>'), relogio: IC_('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  nota: IC_('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'),
+  cartao: IC_('<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>'), lapis: IC_('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  reabrir: IC_('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'), quadro: IC_('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18"/>'),
+  cal: IC_('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'), seta: IC_('<path d="m9 18 6-6-6-6"/>'),
+  lista: IC_('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
+};
 const PASSOS = ['Pedido enviado à THP', 'OV implantada', 'OV liberada', 'Pagamento efetuado', 'Faturado', 'Entregue'];
 // NFs do pedido: as ligadas pelo código do cliente (p.nfs, com tipo venda/remessa/faturamento) + as das OVs ligadas pela #tag
 function nfsPedido(p) {
@@ -71,13 +81,16 @@ function grupoPedido(p) {
 }
 function cardMini(p) {
   const ov = [...(p.ovs || []).map(o => o.ov), ...(p.ovsEmail || []).map(o => o.ov)][0];
-  return `<div class="pd-mini" data-tag="${esc(p.tag)}" title="Abrir detalhes" style="border-left-color:${COR_BUCKET[grupoPedido(p)] || '#94a3b8'}">
-    <b>${esc(p.cliente || p.titulo || '')}</b> <span class="pd-tag">[${esc(p.tag)}]</span>
-    <div>${fMoeda(p.valor)}${ov ? ` · OV ${esc(ov)}` : ''}</div>
-    <small>${fData(dataPd(p))}${p.pagamentoEm != null ? ' · 💳 pago' : ''}</small>
+  return `<div class="pd-mini" data-tag="${esc(p.tag)}" title="Abrir detalhes" tabindex="0" role="button" style="border-left-color:${COR_BUCKET[grupoPedido(p)] || '#94a3b8'}">
+    <div class="pd-mini-top"><span class="pd-tag">Pedido ${esc(p.tag)}</span></div>
+    <b class="pd-mini-cli">${esc(p.cliente || p.titulo || '')}</b>
+    <div class="pd-mini-val">${fMoeda(p.valor)}</div>
+    ${ov || p.pagamentoEm != null ? `<div class="pd-mini-meta">${ov ? `<span>OV ${esc(ov)}</span>` : ''}${p.pagamentoEm != null ? `<span class="pd-st ok">${ICP.cartao}pago</span>` : ''}</div>` : ''}
+    <div class="pd-mini-rod"><span class="pd-mini-data">${ICP.cal}${fData(dataPd(p))}</span>
     ${PD_CFG.podeCancelar ? (grupoPedido(p) === 'cancelados'
-      ? `<button class="pd-acao" data-situacao="reabrir" data-id="${p.id}" title="Volta para Pedido Ganho">↺ Reabrir</button>`
-      : `<button class="pd-acao" data-situacao="cancelar" data-id="${p.id}" title="Move para Cancelados (marca como perdido no CRM)">✕ Cancelar</button>`) : ''}</div>`;
+      ? `<button class="pd-acao" data-situacao="reabrir" data-id="${p.id}" title="Volta para Pedido Ganho">${ICP.reabrir}Reabrir</button>`
+      : `<button class="pd-acao" data-situacao="cancelar" data-id="${p.id}" title="Move para Cancelados (marca como perdido no CRM)">${ICP.x}Cancelar</button>`) : ''}
+    <span class="pd-mini-seta">${ICP.seta}</span></div></div>`;
 }
 async function renderPedidos() {
   $('chips').innerHTML = ''; $('lista').style.display = 'none';
@@ -106,7 +119,7 @@ async function renderPedidos() {
   const soma = itens.reduce((t, p) => t + (Number(p.valor) || 0), 0);
   const barra = `
     <div class="pd-barra">
-      ${PD_CFG.teste ? `<label>🧪 Ver como (teste THP)<select id="pdComo"><option value="">— este login —</option>${(PD_CFG.integradores || []).map(i => `<option value="${i.id}" ${String(pdComo) === String(i.id) ? 'selected' : ''}>${esc(i.nome)}</option>`).join('')}</select></label>` : ''}
+      ${PD_CFG.teste ? `<label>Ver como (teste THP)<select id="pdComo"><option value="">— este login —</option>${(PD_CFG.integradores || []).map(i => `<option value="${i.id}" ${String(pdComo) === String(i.id) ? 'selected' : ''}>${esc(i.nome)}</option>`).join('')}</select></label>` : ''}
       <div class="pd-rapido">${[30, 60].map(n => `<button class="chip ${pdDe === diasAtras(n) && !pdAte ? 'on' : ''}" data-dias="${n}">Últimos ${n} dias</button>`).join('')}</div>
       <label>De<input type="date" id="pdDe" value="${esc(pdDe)}" max="${esc(pdAte)}"></label>
       <label>Até<input type="date" id="pdAte" value="${esc(pdAte)}" min="${esc(pdDe)}"></label>
@@ -114,15 +127,15 @@ async function renderPedidos() {
         ${[['recente', 'Mais recente'], ['antigo', 'Mais antigo'], ['maior', 'Maior valor'], ['menor', 'Menor valor']]
           .map(([k, n]) => `<option value="${k}" ${pdOrdem === k ? 'selected' : ''}>${n}</option>`).join('')}
       </select></label>
-      ${pdDe || pdAte ? '<button class="pd-limpar" id="pdLimpar">✕ Ver todos</button>' : ''}
-      <div class="pd-visao">${[['quadro', '▦ Quadro'], ['lista', '☰ Lista']].map(([k, n]) => `<button class="chip ${pdVisao === k ? 'on' : ''}" data-visao="${k}">${n}</button>`).join('')}</div>
+      ${pdDe || pdAte ? `<button class="pd-limpar" id="pdLimpar">${ICP.x}Ver todos</button>` : ''}
+      <div class="pd-visao">${[['quadro', 'Quadro', ICP.quadro], ['lista', 'Lista', ICP.lista]].map(([k, n, ic]) => `<button class="chip ${pdVisao === k ? 'on' : ''}" data-visao="${k}">${ic}${n}</button>`).join('')}</div>
       <div class="pd-total">${itens.length} pedido${itens.length === 1 ? '' : 's'} · <b>${fMoeda(soma)}</b></div>
     </div>`;
   const grupos = BUCKETS.map(([k, nome]) => ({ k, nome, ps: itens.filter(p => grupoPedido(p) === k) })).filter(g => g.ps.length || (pdVisao === 'quadro' && !filtroPd));  // coluna Cancelados sempre visível no quadro
   const somaG = ps => fMoeda(ps.reduce((t, p) => t + (Number(p.valor) || 0), 0));
   const corpo = !itens.length ? `<div class="vazio">${PEDIDOS.length ? 'Nenhum pedido neste filtro.' : 'Ainda não há pedidos solares dos seus clientes.<br>Quando a THP implantar um pedido, ele aparece aqui.'}</div>`
     : pdVisao === 'quadro'
-      ? `<div class="pd-scroll-top" id="pdScrollTop"><div></div></div><div class="pd-quadro" id="pdQuadro">${grupos.map(g => `<div class="pd-col" style="--cor:${COR_BUCKET[g.k]}"><div class="pd-col-h"><b>${esc(g.nome)}</b> <span>(${g.ps.length})</span><small>${somaG(g.ps)}</small></div>${g.ps.map(cardMini).join('') || '<div class="pd-col-vazio">—</div>'}</div>`).join('')}</div>`
+      ? `<div class="pd-scroll-top" id="pdScrollTop"><div></div></div><div class="pd-quadro" id="pdQuadro">${grupos.map(g => `<div class="pd-col" style="--cor:${COR_BUCKET[g.k]}"><div class="pd-col-h"><i class="pd-dot" style="background:var(--cor)"></i><b>${esc(g.nome)}</b><span class="pd-cont">${g.ps.length}</span><small>Total: ${somaG(g.ps)}</small></div>${g.ps.map(cardMini).join('') || '<div class="pd-col-vazio">—</div>'}</div>`).join('')}</div>`
       : grupos.map(g => `<div class="pd-sec" style="--cor:${COR_BUCKET[g.k]}"><b>${esc(g.nome)}</b> <span>${g.ps.length} · ${somaG(g.ps)}</span></div>${g.ps.map(cardPedido).join('')}`).join('');
   $('pedidos').innerHTML = barra + corpo;
   // barra de rolagem horizontal também em cima do quadro, sincronizada com a de baixo
@@ -137,7 +150,7 @@ async function renderPedidos() {
   }
   document.querySelectorAll('.pd-visao [data-visao]').forEach(b => b.onclick = () => { pdVisao = b.dataset.visao; renderPedidos(); });
   ligarBotoesPedido(document);
-  document.querySelectorAll('.pd-mini[data-tag]').forEach(c => c.onclick = () => abrirDetalhe(c.dataset.tag));
+  document.querySelectorAll('.pd-mini[data-tag]').forEach(c => { c.onclick = () => abrirDetalhe(c.dataset.tag); c.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); abrirDetalhe(c.dataset.tag); } }; });
   if (PD_DET) abrirDetalhe(PD_DET);  // mantém o painel aberto (e atualizado) depois de recarregar a lista
   $('pdDe').onchange = e => { pdDe = e.target.value; renderPedidos(); };
   $('pdAte').onchange = e => { pdAte = e.target.value; renderPedidos(); };
@@ -163,7 +176,7 @@ function ligarBotoesPedido(raiz) {
     try {
       await api(`/api/pedidos/${b.dataset.id}/situacao`, { method: 'POST', body: JSON.stringify({ cancelar }) });
       PEDIDOS = null; renderPedidos();
-    } catch (err) { if (err.message !== 'login') { alert(err.message); b.disabled = false; b.textContent = cancelar ? '✕ Cancelar' : '↺ Reabrir'; } }
+    } catch (err) { if (err.message !== 'login') { alert(err.message); b.disabled = false; b.innerHTML = cancelar ? ICP.x + 'Cancelar' : ICP.reabrir + 'Reabrir'; } }
   });
 }
 
@@ -174,7 +187,7 @@ function painelDetalhe() {
   if (el) return el;
   el = document.createElement('div');
   el.id = 'pdDet'; el.className = 'pd-det-fundo'; el.hidden = true;
-  el.innerHTML = '<aside class="pd-det" role="dialog" aria-label="Detalhes do pedido"><header><b id="pdDetTit"></b><button type="button" id="pdDetX" title="Fechar e voltar ao quadro">✕</button></header><div id="pdDetCorpo"></div></aside>';
+  el.innerHTML = '<aside class="pd-det" role="dialog" aria-label="Detalhes do pedido"><header><div class="pd-det-cab"><small id="pdDetSub"></small><b id="pdDetTit"></b><div class="pd-det-linha"><span id="pdDetValor"></span><span id="pdDetSt"></span></div></div><button type="button" id="pdDetX" title="Fechar e voltar ao quadro" aria-label="Fechar">' + ICP.x + '</button></header><div id="pdDetCorpo"></div></aside>';
   document.body.appendChild(el);
   $('pdDetX').onclick = fecharDetalhe;
   el.onclick = e => { if (e.target === el) fecharDetalhe(); };
@@ -186,8 +199,12 @@ function abrirDetalhe(tag) {
   if (!p) { fecharDetalhe(); return; }
   PD_DET = String(tag);
   const el = painelDetalhe();
-  $('pdDetTit').textContent = `${titulo(p.cliente || p.titulo || '')} · [${p.tag}]`;
-  $('pdDetCorpo').innerHTML = cardPedido(p);
+  $('pdDetTit').textContent = titulo(p.cliente || p.titulo || '');
+  $('pdDetSub').textContent = `Pedido ${p.tag}${dataPd(p) ? ' · ' + fData(dataPd(p)) : ''}`;
+  $('pdDetValor').textContent = fMoeda(p.valor);
+  const gr = grupoPedido(p), nomeGr = (BUCKETS.find(b => b[0] === gr) || [, ''])[1];
+  $('pdDetSt').innerHTML = nomeGr ? `<span class="pd-chip-st" style="--cor:${COR_BUCKET[gr] || '#94a3b8'}">${esc(nomeGr)}</span>` : '';
+  $('pdDetCorpo').innerHTML = cardPedido(p, true);
   ligarBotoesPedido($('pdDetCorpo'));
   document.querySelectorAll('.pd-mini.sel').forEach(x => x.classList.remove('sel'));
   document.querySelector(`.pd-mini[data-tag="${CSS.escape(PD_DET)}"]`)?.classList.add('sel');
@@ -209,7 +226,7 @@ function situacaoOv(o) {
   if (s) return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
   return SIT_STATUS[o.status] || '–';
 }
-function cardPedido(p) {
+function cardPedido(p, naGaveta) {
   const { n, canc } = passoPedido(p), ovs = p.ovs || [];
   // verde = etapa concluída · listrado azul = etapa em andamento (a próxima) · cinza = ainda não
   const tl = PASSOS.map((nome, i) => `<div class="${canc ? '' : i <= n ? 'ok' : i === n + 1 ? 'at' : ''}" title="${i <= n ? 'Concluído' : i === n + 1 ? 'Em andamento' : 'Pendente'}"><i></i><small>${nome}</small></div>`).join('');
@@ -222,7 +239,7 @@ function cardPedido(p) {
     n === 1 ? 'OV implantada · aguardando liberação da WEG' :
     'Pedido enviado à THP · aguardando implantação da OV';
   const libDe = ov => (p.ovsEmail || []).find(o => String(o.ov) === String(ov));
-  const libTxt = o => o && o.cancelada ? `❌ Cancelada${o.canceladaEm ? ' em ' + fData(o.canceladaEm) : ''}` : o && o.liberada ? `✅ Liberada${o.liberadaEm ? ' em ' + fData(o.liberadaEm) : ''}` : n >= 3 ? '✅ Liberada' : '⏳ Aguardando liberação';
+  const libTxt = o => o && o.cancelada ? `<span class="pd-st canc">${ICP.x}Cancelada${o.canceladaEm ? ' em ' + fData(o.canceladaEm) : ''}</span>` : o && o.liberada ? `<span class="pd-st ok">${ICP.ok}Liberada${o.liberadaEm ? ' em ' + fData(o.liberadaEm) : ''}</span>` : n >= 3 ? `<span class="pd-st ok">${ICP.ok}Liberada</span>` : `<span class="pd-st esp">${ICP.relogio}Aguardando liberação</span>`;
   const TIPO_NF = { venda: 'NF de venda', remessa: 'NF de remessa', faturamento: 'NF' };
   // data planejada do Easy (WEG): só faz sentido depois do pagamento e se ainda não passou
   const prev = ovs.map(o => o.previsaoFaturamento).filter(Boolean).sort().pop();
@@ -242,11 +259,11 @@ function cardPedido(p) {
   // liberação valem apenas para a OV nova (uma data de implantação e uma de liberação por pedido).
   const ovHtml = [...linhasOv.filter(o => !ehCanc(o)), ...canceladas].map(o => ehCanc(o) ? `
       <div class="pd-grid">
-        <div><small>OV</small><b style="text-decoration:line-through;color:var(--txt3)" title="OV cancelada">${esc(o.ov)}</b></div>
-        <div><small>Situação</small>❌ Cancelada</div>
+        <div><small>OV</small><b class="pd-ov-canc" title="OV cancelada">${esc(o.ov)}</b></div>
+        <div><small>Situação</small><span class="pd-st canc">${ICP.x}Cancelada</span></div>
       </div>` : `
       <div class="pd-grid">
-        <div><small>OV</small><b>${esc(o.ov)}</b>${ehNova(o) ? ' <span style="font-size:12px;font-weight:600;color:#12a150">(nova)</span>' : ''}</div>
+        <div><small>OV</small><b>${esc(o.ov)}</b>${ehNova(o) ? ' <span class="pd-nova">nova</span>' : ''}</div>
         <div><small>Liberação WEG</small>${libTxt(o.lib)}</div>
         <div><small>Valor da OV</small>${fMoeda(o.valor)}</div>
         <div><small>Faturado</small>${fMoeda(o.faturado)}</div>
@@ -254,20 +271,26 @@ function cardPedido(p) {
         <div><small>Situação</small>${esc(o.situacao || '–')}</div>
       </div>`).join('');
   const ovEmailHtml = '';
-  const nfHtml = nfs.map(f => `<div class="pd-nf">🧾 <b>${TIPO_NF[f.tipo] || 'NF'}${f.nf ? ' ' + esc(f.nf) : ' emitida'}</b> · ${fData(f.emissao)}${f.valor != null ? ' · ' + fMoeda(f.valor) : ''}${f.ov ? ` · OV ${esc(f.ov)}` : ''}${f.remessaOv ? ` · remessa na OV ${esc(f.remessaOv)}` : ''}${f.transportadora ? ` · ${esc(f.transportadora)}` : ''}</div>`).join('');
+  const nfHtml = nfs.map(f => `<div class="pd-nf">${ICP.nota}<span><b>${TIPO_NF[f.tipo] || 'NF'}${f.nf ? ' ' + esc(f.nf) : ' emitida'}</b> · ${fData(f.emissao)}${f.valor != null ? ' · ' + fMoeda(f.valor) : ''}${f.ov ? ` · OV ${esc(f.ov)}` : ''}${f.remessaOv ? ` · remessa na OV ${esc(f.remessaOv)}` : ''}${f.transportadora ? ` · ${esc(f.transportadora)}` : ''}</span></div>`).join('');
+  const acoes = botoesAlteracao(p, n, canc, linhasOv.filter(o => !ehCanc(o)).map(o => o.ov));
   return `
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
-        <div><b>${esc(titulo(p.cliente || p.titulo))}</b><div class="pd-tag">${esc(p.titulo || '')} · pedido ${esc(p.tag)}${dataPd(p) ? ` · ${fData(dataPd(p))}` : ''}</div></div>
-        <div style="text-align:right;white-space:nowrap"><b>${fMoeda(p.valor)}</b></div>
-      </div>
-      <div class="pd-tl ${canc ? 'canc' : ''}">${tl}</div>
-      <div class="pd-etapa ${canc ? 'canc' : n >= 5 ? 'fim' : ''}">${etapa}</div>
-      ${pagoPedido(p) ? `<div style="font-size:12px;color:#12a150;margin-top:4px">💳 Comprovante de pagamento recebido${p.pagamentoEm ? ' em ' + fData(p.pagamentoEm) : ''}</div>` : ''}
-      ${!canc && n === 3 && prev && prev.slice(0, 10) >= new Date().toLocaleDateString('sv-SE') ? `<div style="font-size:12px;color:var(--txt2);margin-top:4px">Previsão de faturamento: <b>${fData(prev)}</b></div>` : ''}
-      ${ovHtml}${ovEmailHtml}${nfHtml}
-      ${botoesAlteracao(p, n, canc, linhasOv.filter(o => !ehCanc(o)).map(o => o.ov))}
-      ${!ovHtml && !ovEmailHtml && !nfHtml ? '<div style="font-size:12px;color:var(--txt3);margin-top:8px">A OV aparece aqui assim que o pedido for implantado na WEG.</div>' : ''}
+    <div class="card pd-card${naGaveta ? ' na-gaveta' : ''}">
+      ${naGaveta ? '' : `<div class="pd-cab">
+        <div><b class="pd-cli">${esc(titulo(p.cliente || p.titulo))}</b><div class="pd-tag">${esc(p.titulo || '')} · pedido ${esc(p.tag)}${dataPd(p) ? ` · ${fData(dataPd(p))}` : ''}</div></div>
+        <div class="pd-valor">${fMoeda(p.valor)}</div>
+      </div>`}
+      <section class="pd-bloco">
+        ${naGaveta ? '<h4>Andamento</h4>' : ''}
+        <div class="pd-etapa ${canc ? 'canc' : n >= 5 ? 'fim' : ''}">${etapa}</div>
+        <div class="pd-tl ${canc ? 'canc' : ''}">${tl}</div>
+        ${pagoPedido(p) ? `<div class="pd-info ok">${ICP.cartao}Comprovante de pagamento recebido${p.pagamentoEm ? ' em ' + fData(p.pagamentoEm) : ''}</div>` : ''}
+        ${!canc && n === 3 && prev && prev.slice(0, 10) >= new Date().toLocaleDateString('sv-SE') ? `<div class="pd-info">${ICP.relogio}Previsão de faturamento: <b>${fData(prev)}</b></div>` : ''}
+        ${naGaveta && p.titulo ? `<div class="pd-info">${esc(p.titulo)}</div>` : ''}
+      </section>
+      ${ovHtml || ovEmailHtml ? `<section class="pd-bloco"><h4>Ordens de venda</h4>${ovHtml}${ovEmailHtml}</section>` : ''}
+      ${nfHtml ? `<section class="pd-bloco"><h4>Notas fiscais</h4>${nfHtml}</section>` : ''}
+      ${acoes ? `<section class="pd-bloco"><h4>Alterações</h4>${acoes}</section>` : ''}
+      ${!ovHtml && !ovEmailHtml && !nfHtml ? '<div class="pd-info vazio-ov">A OV aparece aqui assim que o pedido for implantado na WEG.</div>' : ''}
     </div>`;
 }
 
@@ -279,15 +302,15 @@ function botoesAlteracao(p, n, canc, ovs) {
   if (canc) return '';
   const tag = esc(String(p.id));
   if (n === 0 && !ovs.length)
-    return `<div class="pd-alt"><button class="pd-alterar" data-tag="${tag}" type="button" title="Abre o pedido em Novo pedido para você editar e enviar de novo (mesmo número)">✏️ Editar pedido</button></div>`;
+    return `<div class="pd-alt"><button class="pd-alterar" data-tag="${tag}" type="button" title="Abre o pedido em Novo pedido para você editar e enviar de novo (mesmo número)">${ICP.lapis}Editar pedido</button></div>`;
   if (n < 4)
-    return `<div class="pd-alt"><button class="pd-alterar" data-modo="implantado" data-ovs="${esc(ovs.join(', '))}" data-tag="${tag}" type="button" title="Pedido já implantado: a alteração exige justificativa">✏️ Solicitar alteração</button>
+    return `<div class="pd-alt"><button class="pd-alterar" data-modo="implantado" data-ovs="${esc(ovs.join(', '))}" data-tag="${tag}" type="button" title="Pedido já implantado: a alteração exige justificativa">${ICP.lapis}Solicitar alteração</button>
       <small>OV já implantada: a alteração precisa de justificativa (a OV é cancelada e implantada novamente).</small></div>`;
   if (p.pf) {
     // carta de correção só até 5 dias depois da emissão da NF
     const limite = prazoCarta(p);
     if (limite && limite < new Date().toLocaleDateString('sv-SE')) return '';
-    return `<div class="pd-alt"><button class="pd-cc" data-tag="${tag}" data-cliente="${esc(p.cliente || '')}" type="button">📝 Solicitar carta de correção (endereço)</button>
+    return `<div class="pd-alt"><button class="pd-cc" data-tag="${tag}" data-cliente="${esc(p.cliente || '')}" type="button">${ICP.nota}Solicitar carta de correção (endereço)</button>
       <small>Pedido faturado: pelo portal só é possível corrigir o endereço da NF (cliente pessoa física)${limite ? `, até <b>${fData(limite)}</b>` : ''}.</small></div>`;
   }
   return '';  // faturado (pessoa jurídica): o pedido não pode mais ser alterado
