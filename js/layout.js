@@ -22,9 +22,12 @@
   };
   g('latFundo').onclick = () => fecharGaveta(true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') fecharGaveta(true); });
+  const CAB = { pedido: ['Novo pedido Solar', 'Monte o gerador fotovoltaico WEG e envie o pedido para a THP.'],
+                bess: ['Novo pedido BESS', 'Pedido de sistema de armazenamento de energia a partir da proposta aprovada pelo cliente.'] };
   const trilha = () => {
     const b = document.querySelector('.aba.on');
     g('trilhaAba').textContent = b ? b.querySelector('span').textContent : '';
+    const c = b && CAB[b.dataset.aba]; if (c) { g('pgTit').textContent = c[0]; g('pgDesc').textContent = c[1]; }
     document.querySelectorAll('.aba').forEach(x => x === b ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
   };
   document.querySelectorAll('.aba').forEach(b => b.addEventListener('click', () => { trilha(); if (celular()) fecharGaveta(false); }));

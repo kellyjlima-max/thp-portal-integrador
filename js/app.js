@@ -934,7 +934,7 @@ function modoPedido(t) {
   ['cSistema', 'cEstrutura', 'cExtras', 'cPagto', 'cComp'].forEach(id => { if ($(id)) $(id).hidden = bess; });
   document.querySelectorAll('.cfg-resumo .lista-vig, .cfg-resumo .lista-aviso, .cfg-resumo .kpis, .cfg-resumo .inv, .cfg-resumo .fcf, #rAvisos').forEach(x => x.style.display = bess ? 'none' : '');
   $('cBess').hidden = !bess;
-  $('bFolha').textContent = bess ? '📨 Enviar pedido BESS e gerar folha (PDF)' : '📨 Enviar pedido e gerar folha (PDF)';
+  $('bFolha').textContent = bess ? 'Enviar pedido BESS e gerar folha (PDF)' : 'Enviar pedido e gerar folha (PDF)';
   envioUi(null);
   if (bess) carregarPropostas();
   salvarRascunho();

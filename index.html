@@ -58,6 +58,7 @@
 
   <!-- ── Aba: Novo pedido (configurador) ── -->
   <main id="vPedido" class="cfg">
+    <header class="pg-cab"><h1 id="pgTit">Novo pedido Solar</h1><p id="pgDesc">Monte o gerador fotovoltaico WEG e envie o pedido para a THP.</p></header>
     <div class="cfg-form">
 
       <section class="card" id="cCliente">
@@ -74,17 +75,17 @@
           <label class="c2 pf" hidden>Nome completo *<input class="inp" data-c="nome"></label>
           <label class="pf" hidden>CPF *<input class="inp" data-c="cpf" id="cCpf" inputmode="numeric" placeholder="000.000.000-00"><small class="cep-msg" id="cpfMsg"></small></label>
           <label class="pf" hidden>Data de nascimento *<input class="inp" data-c="nascimento" type="date"></label>
-          <label class="nova-linha">CEP *<input class="inp" data-c="cep" id="cCep" inputmode="numeric" placeholder="00000-000" maxlength="9"><small class="cep-msg" id="cepMsg"></small></label>
+          <label>CEP *<input class="inp" data-c="cep" id="cCep" inputmode="numeric" placeholder="00000-000" maxlength="9"><small class="cep-msg" id="cepMsg"></small></label>
           <label>UF *<select class="inp" data-c="uf" id="cUf"></select></label>
-          <label class="c2">Cidade *<select class="inp" data-c="cidade" id="cCidade"></select></label>
+          <label>Cidade *<select class="inp" data-c="cidade" id="cCidade"></select></label>
           <label class="c2">Rua / logradouro *<input class="inp" data-c="rua" id="cRua" placeholder="Rua Exemplo"></label>
           <label>Número *<input class="inp" data-c="numero" id="cNum" placeholder="123 ou S/N"></label>
           <label>Bairro *<input class="inp" data-c="bairro" id="cBairro" placeholder="Centro"></label>
-          <label class="c2">Localização (link do Google Maps)<input class="inp" data-c="maps" placeholder="https://maps.google.com/..."></label>
-          <label>E-mail de contato *<input class="inp" data-c="email" type="email"></label>
-          <label>E-mail para XML da NF *<input class="inp" data-c="emailXml" type="email"></label>
-          <label>Telefone p/ agendar entrega *<input class="inp" data-c="telefone" inputmode="tel" placeholder="(86) 99999-9999"></label>
-          <label>Entrega<select class="inp" data-c="entrega"><option value="cliente">No endereço do cliente</option><option value="integrador">No endereço do integrador</option></select></label>
+          <label class="c4">Localização (link do Google Maps)<input class="inp" data-c="maps" placeholder="https://maps.google.com/..."></label>
+          <label class="c2">E-mail de contato *<input class="inp" data-c="email" type="email"></label>
+          <label class="c2">E-mail para XML da NF *<input class="inp" data-c="emailXml" type="email"></label>
+          <label class="c2">Telefone p/ agendar entrega *<input class="inp" data-c="telefone" inputmode="tel" placeholder="(86) 99999-9999"></label>
+          <label class="c2">Entrega<select class="inp" data-c="entrega"><option value="cliente">No endereço do cliente</option><option value="integrador">No endereço do integrador</option></select></label>
           <label class="c2 chk"><input type="checkbox" data-c="rural"> Entrega em zona rural (estrada de chão)</label>
           <label class="c2 chk"><input type="checkbox" data-c="outroLocal" id="cOutroLocal"> Instalação em outra cidade</label>
           <label class="loc2 nova-linha" hidden>UF da instalação<select class="inp" data-c="ufInst" id="cUfInst"></select></label>
@@ -95,7 +96,7 @@
       <section class="card" id="cBess" hidden>
         <h2><span class="n">2</span> Proposta BESS aprovada</h2>
         <div class="grid">
-          <label class="c2" id="bComoBox" hidden>🧪 Ver propostas como (teste THP)<select class="inp" id="bComo"></select></label>
+          <label class="c2" id="bComoBox" hidden>Ver propostas como (teste THP)<select class="inp" id="bComo"></select></label>
           <label class="c2">Proposta aprovada pelo cliente *<select class="inp" id="bProposta"></select></label>
           <label class="c2">Nº / descrição da cotação *<input class="inp" id="bCotacao" placeholder="ex.: THP1226000 - BSCW400H 125 kW / 241 kWh"></label>
           <label>Valor aprovado (R$) *<input class="inp" id="bValor" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
@@ -231,9 +232,10 @@
         </div>
         <div id="rAvisos" class="avisos"></div>
         <div id="altBox" class="avisos" hidden></div>
-        <button class="btn largo" id="bFolha" type="button">📨 Enviar pedido e gerar folha (PDF)</button>
+        <div class="resumo-fim"><h3>Finalizar pedido</h3><p>Confira os dados antes de enviar.</p></div>
+        <button class="btn largo" id="bFolha" type="button">Enviar pedido e gerar folha (PDF)</button>
         <div id="rEnvio" class="envio" hidden></div>
-        <button class="btn sec largo" id="bEmail" type="button" hidden>✉️ Abrir e-mail para a THP</button>
+        <button class="btn sec largo" id="bEmail" type="button" hidden>Abrir e-mail para a THP</button>
         <button class="lnk" id="bNovo" type="button">Limpar e começar novo pedido</button>
         <p class="nota pq">Ao enviar, o pedido é registrado na THP com um número [#tag] e o e-mail do pedido vai para vendas@thprep.com.br e para você, com cópia para a equipe THP. Confira e responda a todos validando o pedido. Para alterar um pedido já enviado, use "Solicitar alteração" no Acompanhamento.</p>
         <div id="rErros" class="erros"></div>
@@ -243,6 +245,7 @@
 
   <!-- ── Aba: Acompanhamento ── -->
   <main id="vAcomp" class="acomp" hidden>
+    <header class="pg-cab"><h1>Acompanhamento de pedidos</h1><p>Consulte o andamento dos seus pedidos na WEG, da implantação à entrega.</p></header>
     <div class="acomp-barra"><input class="inp" id="busca" placeholder="Buscar cliente, pedido [#tag], OV ou NF" autocomplete="off"><span id="resumo"></span></div>
     <div class="chips" id="chips"></div>
     <div id="lista" hidden></div>
@@ -252,7 +255,7 @@
   <!-- ── Aba: Verba de marketing ── -->
   <main id="vVerba" class="acomp verba" hidden>
     <div class="verba-topo">
-      <h2>💰 Verba de marketing</h2>
+      <header class="pg-cab"><h1>Verba de marketing</h1><p>Créditos aprovados pela WEG e sua utilização nos pedidos.</p></header>
       <label class="vb-ano"><input type="checkbox" id="vbAno" checked> Só <span id="vbAnoTxt"></span></label>
       <label id="vbComoBox" hidden>Integrador<select class="inp" id="vbComo"></select></label>
     </div>
@@ -271,9 +274,9 @@
   </main>
 
   <!-- ── Assistente de dúvidas ── -->
-  <button class="as-btn" id="asBtn" type="button" title="Dúvidas no preenchimento do pedido">💬 <span>Dúvidas?</span></button>
+  <button class="as-btn" id="asBtn" type="button" title="Dúvidas no preenchimento do pedido"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg><span>Dúvidas?</span></button>
   <section class="as-painel" id="asPainel" hidden aria-label="Assistente do portal">
-    <header><b>🤖 Assistente THP</b><span><button type="button" id="asLimpar" title="Nova conversa">↺</button><button type="button" id="asFechar" title="Fechar">✕</button></span></header>
+    <header><b>Assistente THP</b><span><button type="button" id="asLimpar" title="Nova conversa">↺</button><button type="button" id="asFechar" title="Fechar">✕</button></span></header>
     <div class="as-msgs" id="asMsgs"></div>
     <div class="as-sug" id="asSug"></div>
     <footer><textarea id="asTxt" rows="2" placeholder="Escreva sua dúvida…"></textarea><button type="button" id="asEnviar" class="btn">Enviar</button></footer>
