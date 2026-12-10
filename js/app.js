@@ -102,6 +102,7 @@ function verComo() {
   carregarVerba();   // recalcula o pedido com o saldo do integrador
   if (ABA === 'acomp') renderPedidos();
   if (ABA === 'verba') abrirVerba();
+  if (ABA === 'perf') abrirPerformance();
   if (ABA === 'bess') carregarPropostas();
   LEADS_DE = null; if (ABA === 'leads') abrirLeads();
 }
@@ -128,11 +129,13 @@ document.querySelectorAll('.aba').forEach(b => b.onclick = () => {
   $('vPedido').hidden = ABA !== 'pedido' && ABA !== 'bess';
   $('vAcomp').hidden = ABA !== 'acomp';
   $('vVerba').hidden = ABA !== 'verba';
+  $('vPerf').hidden = ABA !== 'perf';
   $('vLeads').hidden = ABA !== 'leads';
   $('vRecarga').hidden = ABA !== 'recarga';
   if (ABA === 'recarga' && !$('rcFrame').src) $('rcFrame').src = 'https://emobility.thprep.com.br/?modo=integrador';
   if (ABA === 'leads') abrirLeads();
   if (ABA === 'verba') abrirVerba();
+  if (ABA === 'perf') abrirPerformance();
   if (ABA === 'acomp') { if (!pdDe && PEDIDOS === null) pdDe = diasAtras(30); renderPedidos(); }
 });
 $('busca').oninput = () => { if (ABA === 'acomp') renderPedidos(); };

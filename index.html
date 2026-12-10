@@ -39,6 +39,7 @@
       <button class="aba" data-aba="bess" type="button" title="Novo pedido BESS"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/></svg><span>Novo pedido BESS</span></button>
       <button class="aba" data-aba="acomp" id="abaAcomp" type="button" title="Acompanhamento de pedidos" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 7v7M12 7v4M16 7v10"/></svg><span>Acompanhamento</span></button>
       <button class="aba" data-aba="verba" type="button" title="Verba de marketing"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.3 18M7 6h2v6"/></svg><span>Verba de marketing</span></button>
+      <button class="aba" data-aba="perf" type="button" title="Performance: ano atual comparado ao anterior"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg><span>Performance</span></button>
       <p class="lat-grupo">Ferramentas</p>
       <button class="aba" data-aba="leads" type="button" title="Leads repassados pela THP: fazendas, empresas, mapa e funil"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><span>Leads</span></button>
       <button class="aba" data-aba="recarga" type="button" title="Dimensionador de estações de recarga WEMOB® para veículos elétricos"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span>Recarga VE</span></button>
@@ -262,6 +263,13 @@
     <div id="vbConteudo"></div>
   </main>
 
+  <!-- ── Aba: Performance ── -->
+  <main id="vPerf" class="acomp perf" hidden>
+    <header class="pg-cab"><h1>Performance</h1><p id="pfSub">Seus pedidos no ano atual comparados ao ano anterior.</p></header>
+    <div class="pf-filtros" id="pfFiltros"></div>
+    <div id="pfConteudo"><div class="vazio">Carregando…</div></div>
+  </main>
+
   <!-- ── Aba: Leads (app do parceiro do weg-leads, com o mesmo login do portal) ── -->
   <main id="vLeads" class="leads" hidden>
     <p class="nota" id="ldNota">Carregando seus leads…</p>
@@ -299,6 +307,7 @@
 <script src="/js/app.js"></script>
 <script src="/js/acompanhamento.js"></script>
 <script src="/js/verba.js"></script>
+<script src="/js/performance.js"></script>
 <script src="/js/assistente.js"></script>
 <script src="/js/layout.js"></script>
 </body>
