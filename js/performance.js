@@ -63,7 +63,7 @@ function renderPerformance() {
     ${kpi('Valor em pedidos', vA, vB, pfMoeda)}
     ${kpi('Nº de pedidos', pa.length, pb.length, v => pfNum(v))}
     ${kpi('Ticket médio', pa.length ? vA / pa.length : 0, pb.length ? vB / pb.length : 0, pfMoeda)}
-    ${kpi('Potência vendida', kA, kB, v => pfNum(v, 1) + ' kWp', 'pedidos solares com kWp no título')}
+    ${kpi('Potência vendida', kA, kB, v => pfNum(v, 1) + ' kWp')}
     ${kpi('Valor faturado', fA, fB, pfMoeda)}
     ${kpi('Verba de marketing usada', verba(A), verba(B), pfMoeda)}
   </div>`;
