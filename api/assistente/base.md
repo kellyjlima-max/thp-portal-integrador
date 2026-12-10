@@ -61,7 +61,8 @@ Resumo à direita: potência CC, total, "Fator com frete" e avisos. "Tabela de p
   - Sem OV ainda: "✏️ Editar pedido" — abre o pedido para editar e enviar de novo, com o mesmo número.
   - OV já implantada (ainda não faturada): "✏️ Solicitar alteração" — exige justificativa, porque a THP precisa
     cancelar a OV e implantar novamente.
-  - Já faturado (NF emitida): só "📝 Solicitar carta de correção (endereço)", e somente para cliente pessoa física —
+  - Já faturado (NF emitida): só "📝 Solicitar carta de correção (endereço)", somente para cliente pessoa física e
+    até 5 dias depois da emissão da NF —
     informa o endereço correto (CEP, rua, número, bairro). Fora isso, pedido faturado não pode mais ser alterado.
 - "Limpar e começar novo pedido" apaga o rascunho. O rascunho fica salvo no navegador.
 

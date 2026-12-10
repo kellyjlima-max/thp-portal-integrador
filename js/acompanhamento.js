@@ -244,12 +244,23 @@ function botoesAlteracao(p, n, canc, ovs) {
   if (n < 4)
     return `<div class="pd-alt"><button class="pd-alterar" data-modo="implantado" data-ovs="${esc(ovs.join(', '))}" data-tag="${tag}" type="button" title="Pedido já implantado: a alteração exige justificativa">✏️ Solicitar alteração</button>
       <small>OV já implantada: a alteração precisa de justificativa (a OV é cancelada e implantada novamente).</small></div>`;
-  if (p.pf)
+  if (p.pf) {
+    // carta de correção só até 5 dias depois da emissão da NF
+    const limite = prazoCarta(p);
+    if (limite && limite < new Date().toLocaleDateString('sv-SE')) return '';
     return `<div class="pd-alt"><button class="pd-cc" data-tag="${tag}" data-cliente="${esc(p.cliente || '')}" type="button">📝 Solicitar carta de correção (endereço)</button>
-      <small>Pedido faturado: pelo portal só é possível corrigir o endereço da NF (cliente pessoa física).</small></div>`;
+      <small>Pedido faturado: pelo portal só é possível corrigir o endereço da NF (cliente pessoa física)${limite ? `, até <b>${fData(limite)}</b>` : ''}.</small></div>`;
+  }
   return '';  // faturado (pessoa jurídica): o pedido não pode mais ser alterado
 }
 
+const CARTA_DIAS = 5;
+function prazoCarta(p) {  // data (AAAA-MM-DD) até quando cabe carta de correção: emissão da NF mais recente + 5 dias
+  const em = nfsPedido(p).map(f => String(f.emissao || '').slice(0, 10)).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort().pop();
+  if (!em) return null;
+  const d = new Date(em + 'T12:00:00'); d.setDate(d.getDate() + CARTA_DIAS);
+  return d.toLocaleDateString('sv-SE');
+}
 function abrirModal({ titulo, html, ok, aoConfirmar }) {
   $('mdTit').textContent = titulo; $('mdCorpo').innerHTML = html; $('mdErro').textContent = ''; $('mdOk').textContent = ok || 'Confirmar';
   $('mdFundo').hidden = false;
