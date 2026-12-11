@@ -769,3 +769,13 @@ body.lat-min .lat-rec { margin:0; }
 .pf-kpis { grid-template-columns:repeat(3, minmax(0, 1fr)); }
 .pf-kpi b { font-size:22px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 @media (max-width:700px) { .pf-kpis { grid-template-columns:1fr 1fr; } .pf-kpi b { font-size:var(--fs-md); } }
+
+/* Estoque WEG (informativo semanal) */
+.est { display:inline-block; margin:3px 0 0; padding:1px 8px; border-radius:999px; font-size:var(--fs-xs); font-weight:var(--fw-medium); white-space:nowrap; }
+.est.ok { background:#e6f6ec; color:var(--verde); }
+.est.no { background:#fdecea; color:var(--vermelho); }
+.comp td small + .est { display:table; }
+.est-info { margin-top:10px; }
+.est-info.alerta { background:#fdecea; border:1px solid #f5c6c0; color:#8a1f12; border-radius:8px; padding:8px 12px; }
+.est-info details { margin-top:4px; } .est-info summary { cursor:pointer; color:var(--azul); }
+.est-info ul { margin:6px 0 0 18px; padding:0; } .est-info li { margin:2px 0; }

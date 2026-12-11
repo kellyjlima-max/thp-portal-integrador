@@ -1,0 +1,305 @@
+{
+ "data": "11/12/2026",
+ "itens": {
+  "18850285": {
+   "nome": "MODULO SOLAR BI 610W 35mm BYD",
+   "ok": true
+  },
+  "18592887": {
+   "nome": "MODULO SOLAR BI 620W 30mm WEG",
+   "ok": true,
+   "obs": "também em CD PE (Pernambuco)"
+  },
+  "19192678": {
+   "nome": "MODULO SOLAR MONO 620W 30mm LONGI",
+   "ok": true,
+   "obs": "Estoque CD PE (Pernambuco)"
+  },
+  "19689921": {
+   "nome": "MODULO SOLAR BI 620W 30mm ASTRONERGY",
+   "ok": true
+  },
+  "19192681": {
+   "nome": "MODULO SOLAR MONO 625W 30mm LONGI",
+   "ok": true
+  },
+  "18120668": {
+   "nome": "MODULO SOLAR BI 715W 33mm TRINA",
+   "ok": true
+  },
+  "17490887": {
+   "nome": "INVERSOR SOLAR SIW100G M010 W00",
+   "ok": true
+  },
+  "18308022": {
+   "nome": "INVERSOR SOLAR SIW100G M024 W10",
+   "ok": true
+  },
+  "17117629": {
+   "nome": "INVERSOR SOLAR SIW200G M030 W1",
+   "ok": true
+  },
+  "17117630": {
+   "nome": "INVERSOR SOLAR SIW200G M050 W1",
+   "ok": true
+  },
+  "17117631": {
+   "nome": "INVERSOR SOLAR SIW200G M060 W1",
+   "ok": false,
+   "previsao": "18/01/2027"
+  },
+  "18179347": {
+   "nome": "INVERSOR SOLAR SIW200G M075 W1",
+   "ok": true
+  },
+  "17117739": {
+   "nome": "INVERSOR SOLAR SIW200G M080 W1",
+   "ok": true
+  },
+  "17117745": {
+   "nome": "INVERSOR SOLAR SIW200G M090 W1",
+   "ok": true
+  },
+  "17117747": {
+   "nome": "INVERSOR SOLAR SIW200G M105 W1",
+   "ok": true
+  },
+  "17406358": {
+   "nome": "INVERSOR SOLAR SIW200H M050 W00",
+   "ok": true
+  },
+  "18179589": {
+   "nome": "INVERSOR SOLAR SIW200H M075 W10",
+   "ok": true
+  },
+  "17440560": {
+   "nome": "INVERSOR SOLAR SIW200H M105 W10",
+   "ok": true
+  },
+  "18585748": {
+   "nome": "INVERSOR SOLAR SIW200H S057 W20",
+   "ok": true
+  },
+  "18585750": {
+   "nome": "INVERSOR SOLAR SIW200H S075 W20",
+   "ok": true
+  },
+  "18585753": {
+   "nome": "INVERSOR SOLAR SIW200H S114 W20",
+   "ok": true
+  },
+  "19188013": {
+   "nome": "INVERSOR SOLAR SIW300H M050 W10",
+   "ok": true
+  },
+  "18127285": {
+   "nome": "INVERSOR SOLAR SIW300H M060 W00",
+   "ok": true
+  },
+  "17515509": {
+   "nome": "INVERSOR SOLAR SIW300H M100 W00",
+   "ok": true
+  },
+  "18161234": {
+   "nome": "INVERSOR SOLAR SIW300H M075 W00",
+   "ok": true
+  },
+  "17515508": {
+   "nome": "INVERSOR SOLAR SIW300H M080 W00",
+   "ok": true
+  },
+  "17654306": {
+   "nome": "INVERSOR SOLAR SIW400G K015 W00",
+   "ok": true
+  },
+  "17654550": {
+   "nome": "INVERSOR SOLAR SIW400G K020 W00",
+   "ok": true
+  },
+  "17654553": {
+   "nome": "INVERSOR SOLAR SIW400G K025 W00",
+   "ok": true
+  },
+  "17654555": {
+   "nome": "INVERSOR SOLAR SIW400G K030 W00",
+   "ok": true
+  },
+  "17654556": {
+   "nome": "INVERSOR SOLAR SIW400G K037 W00",
+   "ok": true
+  },
+  "17117810": {
+   "nome": "INVERSOR SOLAR SIW400G T012 W1",
+   "ok": false,
+   "previsao": "18/01/2027"
+  },
+  "17117812": {
+   "nome": "INVERSOR SOLAR SIW400G T015 W1",
+   "ok": false,
+   "previsao": "18/01/2027"
+  },
+  "17117813": {
+   "nome": "INVERSOR SOLAR SIW400G T020 W1",
+   "ok": false,
+   "previsao": "21/12/2026"
+  },
+  "17117815": {
+   "nome": "INVERSOR SOLAR SIW400G T025 W1",
+   "ok": true
+  },
+  "17695507": {
+   "nome": "INVERSOR SOLAR SIW400G T050 W00",
+   "ok": true
+  },
+  "17695589": {
+   "nome": "INVERSOR SOLAR SIW400G T060 W00",
+   "ok": true
+  },
+  "17695590": {
+   "nome": "INVERSOR SOLAR SIW400G T075 W01",
+   "ok": true
+  },
+  "16863125": {
+   "nome": "INVERSOR SOLAR SIW400G T100 W0",
+   "ok": true
+  },
+  "18575113": {
+   "nome": "INVERSOR SOLAR SIW400H K008 T015 W20",
+   "ok": true
+  },
+  "18575249": {
+   "nome": "INVERSOR SOLAR SIW400H K017 T030 W20",
+   "ok": true
+  },
+  "18597352": {
+   "nome": "INVERSOR SOLAR SIW400H T050 W30",
+   "ok": false,
+   "previsao": "20/01/2027"
+  },
+  "18597972": {
+   "nome": "INVERSOR SOLAR SIW400H T075 W30",
+   "ok": false,
+   "previsao": "20/01/2027"
+  },
+  "18673368": {
+   "nome": "INVERSOR SOLAR SIW400H T125 W30",
+   "ok": false,
+   "previsao": "20/01/2027"
+  },
+  "17557432": {
+   "nome": "INVERSOR SOLAR SIW420G K025 W00",
+   "ok": true
+  },
+  "17557433": {
+   "nome": "INVERSOR SOLAR SIW420G K075 W00",
+   "ok": true
+  },
+  "18127536": {
+   "nome": "INVERSOR SOLAR SIW500G K075 W00",
+   "ok": true
+  },
+  "18127810": {
+   "nome": "INVERSOR SOLAR SIW500G K050 W00",
+   "ok": true
+  },
+  "18127717": {
+   "nome": "INVERSOR SOLAR SIW500G T075 W00",
+   "ok": true
+  },
+  "17151514": {
+   "nome": "INVERSOR SOLAR SIW500G T100 W00",
+   "ok": true
+  },
+  "17941603": {
+   "nome": "INVERSOR SOLAR SIW500H T012 W00",
+   "ok": true
+  },
+  "17941604": {
+   "nome": "INVERSOR SOLAR SIW500H T015 W00",
+   "ok": true
+  },
+  "15680242": {
+   "nome": "INVERSOR SOLAR SIW500H ST030 M3",
+   "ok": true
+  },
+  "15680240": {
+   "nome": "INVERSOR SOLAR SIW500H ST040 M3",
+   "ok": true
+  },
+  "17941605": {
+   "nome": "INVERSOR SOLAR SIW500H T020 W00",
+   "ok": true
+  },
+  "17941607": {
+   "nome": "INVERSOR SOLAR SIW500H T025 W00",
+   "ok": true
+  },
+  "18643943": {
+   "nome": "INVERSOR TENSAO SP-250K-H",
+   "ok": true
+  },
+  "16970262": {
+   "nome": "INVERSOR TENSAO SUN2000-250KTL-H1",
+   "ok": true
+  },
+  "18651683": {
+   "nome": "INVERSOR TENSAO SUN5000-150K-MG0",
+   "ok": true
+  },
+  "18497301": {
+   "nome": "INVERSOR TENSAO CPS SCH250KTL",
+   "ok": true
+  },
+  "17528142": {
+   "nome": "INVERSOR SOLAR SIW610 T018 W0",
+   "ok": false,
+   "previsao": "15/12/2026"
+  },
+  "16430227": {
+   "nome": "INVERSOR SOLAR SIW610 T075 W0",
+   "ok": false,
+   "obs": "Avaliando prazo com a Fábrica (Falta matéria-prima)"
+  },
+  "17628874": {
+   "nome": "QUADRO JUNCAO JBW 41DC 50A W0",
+   "ok": true
+  },
+  "17590879": {
+   "nome": "BANCO BATERIAS Li-ION LFP 5,02kWh",
+   "ok": true
+  },
+  "19310622": {
+   "nome": "BANCO BATERIAS Li-ION LFP 11,52kWh",
+   "ok": true
+  },
+  "18683592": {
+   "nome": "MODULO TESTE STRING RSD RSDW01",
+   "ok": true
+  },
+  "18675986": {
+   "nome": "MODULO RECEPTOR RSD RSDW01 R20A3V15 W0",
+   "ok": true
+  },
+  "18675975": {
+   "nome": "MODULO TRANSMISSOR RSD RSDW01 T600A W0",
+   "ok": true
+  },
+  "18317374": {
+   "nome": "MODULO AQUISICAO SE-B1-E",
+   "ok": true
+  },
+  "18763764": {
+   "nome": "MODULO AQUISICAO EMS IP20 97-306-00007-0",
+   "ok": true
+  },
+  "18305422": {
+   "nome": "MULTIMEDIDOR DDSU666-H-100A 20022248-002",
+   "ok": true
+  },
+  "18014831": {
+   "nome": "MULTIMEDIDOR DTSU666-F-CT 30-803-00031-0",
+   "ok": false,
+   "previsao": "15/12/2027"
+  }
+ }
+}

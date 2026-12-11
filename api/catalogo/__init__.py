@@ -1,3 +1,4 @@
+import json
 import re
 
 import azure.functions as func
@@ -19,5 +20,9 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
     pedido = req.params.get("lista") or ids[0]
     if pedido not in ids:
         raise Erro(404, f"Lista {pedido} não encontrada.")
-    return func.HttpResponse((DADOS / "listas" / f"{pedido}.json").read_bytes(), status_code=200,
+    cat = json.loads((DADOS / "listas" / f"{pedido}.json").read_text(encoding="utf-8"))
+    est = DADOS / "estoque.json"  # informativo semanal de estoque da WEG (scripts/atualizar_estoque.py)
+    if est.exists():
+        cat["estoque"] = json.loads(est.read_text(encoding="utf-8"))
+    return func.HttpResponse(json.dumps(cat, ensure_ascii=False), status_code=200,
                              headers={"Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=3600"})

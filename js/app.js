@@ -217,12 +217,34 @@ function listaUi() {
   $('rListaAviso').textContent = ant ? 'Atenção: pedido calculado com lista anterior à vigente. A THP confirma se a lista ainda pode ser usada.' : '';
 }
 // Opções que mudam com a lista: módulos, microinversores, itens adicionais
+// ── Estoque WEG (informativo semanal, api/dados/estoque.json): pronta entrega ou previsão de chegada ──
+const estoque = sap => (CAT && CAT.estoque && CAT.estoque.itens || {})[String(sap || '')] || null;
+const estPrev = e => e.previsao ? 'previsão ' + e.previsao : (e.obs || 'sem previsão');
+// Texto curto para as listas de escolha (só marca o que está sem estoque)
+const estOpt = sap => { const e = estoque(sap); return e && !e.ok ? ` · ⚠ sem estoque (${estPrev(e)})` : ''; };
+function estTag(sap) {
+  const e = estoque(sap);
+  if (!e) return '';
+  return e.ok ? `<span class="est ok" title="${esc(e.obs || 'Em estoque na WEG')}">Pronta entrega${e.obs && !/^também/.test(e.obs) ? ' · ' + esc(e.obs.replace(/^Estoque /, '')) : ''}</span>`
+    : `<span class="est no" title="${esc(e.obs || '')}">Sem estoque · ${esc(estPrev(e))}</span>`;
+}
+function estInfo() {
+  const E = CAT && CAT.estoque;
+  ['estInfo', 'estInfoSis'].forEach(id => { if ($(id)) $(id).hidden = !E; });
+  if (!E) return;
+  const ind = Object.entries(E.itens).filter(([, e]) => !e.ok);
+  const lista = ind.map(([s, e]) => `<li><b>${esc(s)}</b> ${esc(e.nome)} — ${esc(estPrev(e))}</li>`).join('');
+  $('estInfoSis').innerHTML = `Estoque WEG de <b>${esc(E.data)}</b>: itens sem estoque podem atrasar o faturamento até a previsão de chegada. `
+    + `Ao escolher módulo e inversores, prefira os de pronta entrega.`
+    + (ind.length ? `<details><summary>Ver os ${ind.length} itens sem estoque</summary><ul>${lista}</ul></details>` : '');
+}
 function opcoesDaLista() {
-  $('sModulo').innerHTML = itensDe(i => i.sec === 'modulo').map(m => opt(m.nome, `${m.nome} · SAP ${m.sap}`)).join('');
-  $('sMicro').innerHTML = itensDe(i => i.sec === 'inversor' && /micro/i.test(i.tipo)).map(m => opt(m.nome, `${m.nome} · ${fmt(m.kw, 1)} kW · ${m.entradas} módulos`)).join('');
+  $('sModulo').innerHTML = itensDe(i => i.sec === 'modulo').map(m => opt(m.nome, `${m.nome} · SAP ${m.sap}${estOpt(m.sap)}`)).join('');
+  estInfo();
+  $('sMicro').innerHTML = itensDe(i => i.sec === 'inversor' && /micro/i.test(i.tipo)).map(m => opt(m.nome, `${m.nome} · ${fmt(m.kw, 1)} kW · ${m.entradas} módulos${estOpt(m.sap)}`)).join('');
   // Itens adicionais: tudo que não é módulo nem estrutura de solo/carport (essas vêm pela etapa Estrutura)
   $('dlItens').innerHTML = itensDe(i => i.sec !== 'modulo' && i.tipo !== 'Estrutura para solo fixo' && i.sap && i.sap !== '-')
-    .map(i => `<option value="${esc(i.nome)}">${esc(i.tipo)} · SAP ${esc(i.sap)}</option>`).join('');
+    .map(i => `<option value="${esc(i.nome)}">${esc(i.tipo)} · SAP ${esc(i.sap)}${esc(estOpt(i.sap))}</option>`).join('');
 }
 async function trocarLista(id) {
   const antes = { modulo: $('sModulo').value, micro: $('sMicro').value };
@@ -393,7 +415,7 @@ function listaInversores() {
   const ops = invOpcoes();
   $('listaInv').innerHTML = st.inversores.map((x, k) => `
     <div class="linha-inv">
-      <select class="inp" data-inv="${k}"><option value="">— escolha o inversor —</option>${ops.map(i => opt(i.nome, `${i.nome} · ${fmt(i.kw, 1)} kW · ${i.tipo.replace('Inversor ', '')}`, i.nome === x.nome)).join('')}</select>
+      <select class="inp" data-inv="${k}"><option value="">— escolha o inversor —</option>${ops.map(i => opt(i.nome, `${i.nome} · ${fmt(i.kw, 1)} kW · ${i.tipo.replace('Inversor ', '')}${estOpt(i.sap)}`, i.nome === x.nome)).join('')}</select>
       <input class="inp" type="number" min="1" step="1" value="${x.qtd}" data-invq="${k}" aria-label="Quantidade">
       <button class="x" type="button" data-invx="${k}" title="Remover">✕</button>
     </div>`).join('');
@@ -405,7 +427,7 @@ function listaBaterias() {
   const ops = itensDe(i => i.sec === 'bateria');
   $('listaBat').innerHTML = st.baterias.map((x, k) => `
     <div class="linha-inv">
-      <select class="inp" data-bat="${k}"><option value="">— escolha —</option>${ops.map(i => opt(i.nome, `${i.nome} · ${i.tipo}`, i.nome === x.nome)).join('')}</select>
+      <select class="inp" data-bat="${k}"><option value="">— escolha —</option>${ops.map(i => opt(i.nome, `${i.nome} · ${i.tipo}${estOpt(i.sap)}`, i.nome === x.nome)).join('')}</select>
       <input class="inp" type="number" min="1" step="1" value="${x.qtd}" data-batq="${k}" aria-label="Quantidade">
       <button class="x" type="button" data-batx="${k}" title="Remover">✕</button>
     </div>`).join('') || '<p class="nota">Nenhuma bateria adicionada.</p>';
@@ -589,10 +611,10 @@ function renderComp() {
   // Descrição: módulo e inversores têm o modelo trocável aqui mesmo (sincroniza com a etapa 2)
   const desc = l => {
     let sel = '';
-    if (l.grupo === 'modulo') sel = `<select class="sel-comp" data-tmod>${modulos.map(m => opt(m.nome, m.nome, m.nome === l.nome)).join('')}</select>`;
-    else if (ehInv(l)) sel = `<select class="sel-comp" data-tinv="${esc(l.nome)}">${invs.map(i => opt(i.nome, `${i.nome} · ${fmt(i.kw, 1)} kW`, i.nome === l.nome)).join('')}</select>`;
-    else if (ehMicro(l)) sel = `<select class="sel-comp" data-tmicro>${micros.map(i => opt(i.nome, i.nome, i.nome === l.nome)).join('')}</select>`;
-    return `${sel || esc(l.nome)}<small>${esc(l.tipo)}${detalheItem(l) ? ' · ' + esc(detalheItem(l)) : ''}${l.alterado ? ` · sugerido ${fQtd(l.sugerido)}` : ''}</small>`;
+    if (l.grupo === 'modulo') sel = `<select class="sel-comp" data-tmod>${modulos.map(m => opt(m.nome, m.nome + estOpt(m.sap), m.nome === l.nome)).join('')}</select>`;
+    else if (ehInv(l)) sel = `<select class="sel-comp" data-tinv="${esc(l.nome)}">${invs.map(i => opt(i.nome, `${i.nome} · ${fmt(i.kw, 1)} kW${estOpt(i.sap)}`, i.nome === l.nome)).join('')}</select>`;
+    else if (ehMicro(l)) sel = `<select class="sel-comp" data-tmicro>${micros.map(i => opt(i.nome, i.nome + estOpt(i.sap), i.nome === l.nome)).join('')}</select>`;
+    return `${sel || esc(l.nome)}<small>${esc(l.tipo)}${detalheItem(l) ? ' · ' + esc(detalheItem(l)) : ''}${l.alterado ? ` · sugerido ${fQtd(l.sugerido)}` : ''}</small>${l.qtd > 0 ? estTag(l.sap) : ''}`;
   };
   const qtd = l => {
     if (l.grupo === 'modulo') return `<input type="number" min="1" step="1" value="${l.qtd}" data-tqmod>`;
@@ -635,6 +657,15 @@ function renderComp() {
     listaInversores(); calcular();
   });
   $('bRestaurar').hidden = !Object.keys(st.ajustes).length;
+  const sem = linhas.filter(l => l.qtd > 0 && estoque(l.sap) && !estoque(l.sap).ok);
+  if (CAT.estoque) {
+    $('estInfo').className = 'nota est-info' + (sem.length ? ' alerta' : '');
+    $('estInfo').innerHTML = sem.length
+      ? `⚠ <b>${sem.length} ${sem.length > 1 ? 'itens' : 'item'} sem estoque na WEG</b> (informativo de ${esc(CAT.estoque.data)}): `
+        + sem.map(l => `${esc(l.nome)} (${esc(estPrev(estoque(l.sap)))})`).join('; ')
+        + '. O faturamento do pedido pode aguardar a chegada. Se possível, troque por um modelo em pronta entrega.'
+      : `Todos os itens com informação de estoque estão em pronta entrega (informativo WEG de ${esc(CAT.estoque.data)}).`;
+  }
 }
 
 function renderResumo() {
