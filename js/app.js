@@ -80,7 +80,7 @@ async function iniciar() {
       LISTAS = (await api('/api/listas')).listas || [];
       let pref = ''; try { pref = (JSON.parse(localStorage.getItem(RASCUNHO) || '{}') || {}).lista || ''; } catch (e) { /* sem rascunho */ }
       const id = LISTAS.some(l => l.id === pref) ? pref : (LISTAS[0] || {}).id;
-      CAT = await api('/api/catalogo' + (id ? '?lista=' + encodeURIComponent(id) : ''));
+      CAT = await api('/api/catalogo?est=1' + (id ? '&lista=' + encodeURIComponent(id) : ''));
     } catch (e) { if (e.message !== 'login') alert('Não foi possível carregar a lista de preços: ' + e.message); return; }
     montarFormulario();
   }
@@ -249,7 +249,7 @@ function opcoesDaLista() {
 async function trocarLista(id) {
   const antes = { modulo: $('sModulo').value, micro: $('sMicro').value };
   let novo;
-  try { novo = await api('/api/catalogo?lista=' + encodeURIComponent(id)); }
+  try { novo = await api('/api/catalogo?est=1&lista=' + encodeURIComponent(id)); }
   catch (e) { if (e.message !== 'login') alert('Não foi possível carregar a lista: ' + e.message); listaUi(); return; }
   CAT = novo;
   opcoesDaLista();

@@ -25,4 +25,4 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
     if est.exists():
         cat["estoque"] = json.loads(est.read_text(encoding="utf-8"))
     return func.HttpResponse(json.dumps(cat, ensure_ascii=False), status_code=200,
-                             headers={"Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, max-age=3600"})
+                             headers={"Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-cache"})
