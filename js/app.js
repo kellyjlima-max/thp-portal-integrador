@@ -372,7 +372,7 @@ function condicoes() {
   const pf = document.querySelector('input[name=tipoCli]:checked')?.value === 'PF';
   const atual = $('pCond').value;
   const ops = [['V000', 'À vista – depósito/transferência (V000)'], ['VB00', 'À vista – boleto (VB00)']];
-  ops.push(['FIN', 'Financiamento bancário (agente financeiro)']);
+  ops.push(['V0SL', 'Financiamento bancário – agente financeiro (V0SL)']);
   if (!pf) CAT.cartao.forEach(c => ops.push([c.codigo, `Cartão de crédito ${c.prazo} (${c.codigo})`]));
   if (!pf) ops.push(['OUTRA', 'Outra condição (descrever nas observações)']);
   $('pCond').innerHTML = ops.map(([v, t]) => opt(v, t)).join('');
@@ -382,7 +382,7 @@ function condicoes() {
 function condNota() {
   const c = CAT && CAT.cartao.find(x => x.codigo === $('pCond').value);
   const pf = document.querySelector('input[name=tipoCli]:checked')?.value === 'PF';
-  $('finBox').hidden = $('pCond').value !== 'FIN';
+  $('finBox').hidden = $('pCond').value !== 'V0SL';
   $('pNota').textContent = c ? `Pagamento em cartão tem custo financeiro de ${fmt(c.custo * 100, 2)}% na WEG — a THP confirma o valor final antes de implantar.`
     : pf ? 'Pessoa física: à vista (depósito ou boleto) ou financiamento bancário.' : '';
 }
@@ -762,7 +762,7 @@ function validar() {
     if (!c.nome) falta('nome', 'Nome completo do cliente.');
     if (!cpfOk(c.cpf)) falta('cpf', 'CPF inválido: os dígitos verificadores não conferem.');
     if (!c.nascimento) falta('nascimento', 'Data de nascimento (pessoa física).');
-    if (TIPO === 'solar' && !['V000', 'VB00', 'FIN'].includes($('pCond').value)) erros.push('Pessoa física: pagamento à vista ou financiamento bancário.');
+    if (TIPO === 'solar' && !['V000', 'VB00', 'V0SL'].includes($('pCond').value)) erros.push('Pessoa física: pagamento à vista ou financiamento bancário.');
   } else {
     if (!c.razao) falta('razao', 'Razão social do cliente.');
     if (!cnpjOk(c.cnpj)) falta('cnpj', 'CNPJ inválido.');
@@ -802,7 +802,7 @@ function validar() {
   if (st.sistema !== 'micro' && !st.inversores.some(x => x.nome && +x.qtd > 0)) erros.push('Escolha o(s) inversor(es).');
   if (st.sistema === 'hibrido' && !st.baterias.some(x => x.nome && +x.qtd > 0)) erros.push('Kit híbrido: inclua a(s) bateria(s).');
   if ($('pCond').value === 'OUTRA' && !$('pObs').value.trim()) erros.push('Descreva a condição de pagamento nas observações.');
-  if ($('pCond').value === 'FIN' && !$('finTexto').value.trim() && !$('finCarta').files.length) {
+  if ($('pCond').value === 'V0SL' && !$('finTexto').value.trim() && !$('finCarta').files.length) {
     $('finTexto').classList.add('erro'); erros.push('Financiamento: digite o texto de autorização do banco para a NF ou anexe a carta de autorização.');
   }
   if ($('eTipo').value === 'solo') {
@@ -882,7 +882,7 @@ function pedidoParaThp(c) {
     numero: numeroPedido(), sistema: st.sistema, descricao: descricaoSistema(), kwp: Math.round(kit.kwp * 100) / 100, modulos: cfg.qtdModulos,
     lista: CAT.lista, frete: ULTIMO.fr.nome, condicao: $('pCond').selectedOptions[0].textContent, desconto: ULTIMO.desc.rotulo,
     negociacaoEspecial: ULTIMO.desc.esp && ULTIMO.desc.extra ? `${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}` : null,
-    financiamento: $('pCond').value === 'FIN' ? { banco: $('finBanco').value.trim(), textoNf: $('finTexto').value.trim(), carta: $('finCarta').files[0]?.name || null } : undefined,
+    financiamento: $('pCond').value === 'V0SL' ? { banco: $('finBanco').value.trim(), textoNf: $('finTexto').value.trim(), carta: $('finCarta').files[0]?.name || null } : undefined,
     total: ULTIMO.totalFinal, totalBruto: Math.round(preco.total * 100) / 100, verba: ULTIMO.verba, obs: $('pObs').value.trim(), justificativa: ALT_OV ? ALT_JUST.trim() : undefined, estrutura: $('eTipo').selectedOptions[0]?.textContent || '',
     layoutSolo: $('eTipo').value === 'solo' ? (() => { const l = soloLayout(); return [...l.arr.map(x => `${x.mesas} mesa(s) × ${x.mod} módulos por mesa = ${x.mesas * x.mod} módulos`), ...(l.obs ? ['Obs.: ' + l.obs] : [])]; })() : undefined,
     cliente: { ...c, cnpj: c.pf ? undefined : fDoc(c.cnpj), cpf: c.pf ? fDoc(c.cpf, true) : undefined, cep: fCep(c.cep), telefone: fTel(c.telefone) },
@@ -972,7 +972,7 @@ function layoutErros() {
 const anexosLayout = () => Promise.all([
   ...layoutAtivo().map(async f => ({ nome: f.name, base64: await lerBase64(f) })),
   // carta do banco (financiamento): imagem vai reduzida (limite do e-mail)
-  ...(TIPO === 'solar' && $('pCond').value === 'FIN' ? [...$('finCarta').files].map(f => fotoLeve(f)) : [])]);
+  ...(TIPO === 'solar' && $('pCond').value === 'V0SL' ? [...$('finCarta').files].map(f => fotoLeve(f)) : [])]);
 function envioUi(r) {
   const b = $('rEnvio');
   if (!r) { b.hidden = true; $('bEmail').hidden = true; return; }
@@ -1046,7 +1046,7 @@ function folhaBess(c, reg) {
     .concat([['Endereço', c.endereco], ['CEP', fCep(c.cep)], ['Cidade - UF', `${c.cidade} - ${c.uf}`], ['Localização (Maps)', c.maps || '–'],
       ['E-mail de contato', c.email], ['E-mail para XML da NF', c.emailXml], ['Telefone para agendar a entrega', fTel(c.telefone)],
       ['Entrega', c.entrega === 'integrador' ? 'No endereço do integrador (combinar com a transportadora)' : 'No endereço do cliente'], ['Zona rural', c.rural ? 'Sim — estrada de chão' : 'Não']]);
-  if ($('pCond').value === 'FIN') {
+  if ($('pCond').value === 'V0SL') {
     if ($('finBanco').value.trim()) dados.push(['Agente financeiro', $('finBanco').value.trim()]);
     dados.push(['Observações da NF (financiamento)', $('finTexto').value.trim() || `Conforme carta de autorização do banco anexa (${$('finCarta').files[0]?.name || ''}) — a THP transcreve o texto.`]);
   }
@@ -1206,7 +1206,7 @@ async function abrirEmail() {
     ...(ULTIMO.verba > 0 ? [`Verba de marketing: ${brl(ULTIMO.verba)} (total antes da verba ${brl(preco.total)})`] : []),
     ...(ULTIMO.desc.esp && ULTIMO.desc.extra ? [`Negociação especial: ${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}`] : []),
     `Pagamento: ${$('pCond').selectedOptions[0].textContent}`,
-    ...($('pCond').value === 'FIN' ? [`Observações da NF (financiamento): ${$('finTexto').value.trim() || 'conforme carta do banco anexa'}`] : []),
+    ...($('pCond').value === 'V0SL' ? [`Observações da NF (financiamento): ${$('finTexto').value.trim() || 'conforme carta do banco anexa'}`] : []),
     `Frete: ${ULTIMO.fr.nome}`, '',
     '(Anexar o PDF da folha do pedido antes de enviar.)', '', `Integrador: ${ME.integrador || ME.nome}`,
   ].join('\n');
