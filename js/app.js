@@ -196,6 +196,7 @@ function montarFormulario() {
   $('dEsp').onchange = () => { descontoUi(); calcular(); };
   descontoPadrao();
   $('pFrete').onchange = calcular; $('pCond').onchange = () => { condNota(); calcular(); };
+  $('cEntrega').addEventListener('change', entregaUi);
   $('finCarta').onchange = lerCartaFin; ['finBanco', 'finTexto'].forEach(id => $(id).addEventListener('input', salvarRascunho));
   $('bAddExtra').onclick = addExtra;
   $('xBusca').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addExtra(); } };
@@ -362,6 +363,14 @@ async function consultarCep() {
     CEP_INFO = { cep: d, ok: null };   // sem resposta: não bloqueia, a THP confere
     $('cepMsg').textContent = 'Não foi possível consultar o CEP agora. Confira UF e cidade.'; $('cepMsg').className = 'cep-msg ruim';
   }
+}
+// Entrega fora do endereço de faturamento (galpão do integrador ou outro local): endereço + imagem do Maps com a distância
+const entregaDiversa = () => $('cEntrega').value !== 'cliente';
+function entregaUi() { $('entBox').hidden = !entregaDiversa(); }
+function entregaTxt(c) {
+  if (c.entrega === 'cliente' || !c.entrega) return 'No endereço do cliente';
+  const onde = c.entrega === 'integrador' ? 'No galpão do integrador' : 'Em outro local';
+  return `${onde}: ${c.entEnd || ''}${c.entCidade ? ' – ' + c.entCidade : ''} (distância: imagem do Google Maps anexa)`;
 }
 function tipoCliente() {
   const pf = document.querySelector('input[name=tipoCli]:checked').value === 'PF';
@@ -751,7 +760,7 @@ function cliente() {
   return { pf, razao: v('razao'), cnpj: v('cnpj'), ie: v('ie'), contribuinte: v('contribuinte'), nome: v('nome'), cpf: v('cpf'),
     nascimento: v('nascimento'), rua: v('rua'), numero: v('numero'), bairro: v('bairro'),
     endereco: [v('rua'), v('numero'), v('bairro')].filter(Boolean).join(', '), cep: v('cep'), uf: v('uf'), cidade: semAcento(v('cidade')).toUpperCase(),
-    maps: v('maps'), email: v('email'), emailXml: v('emailXml'), telefone: v('telefone'), entrega: v('entrega'), rural: v('rural'),
+    maps: v('maps'), email: v('email'), emailXml: v('emailXml'), telefone: v('telefone'), entrega: v('entrega'), entEnd: v('entEnd'), entCidade: v('entCidade'), rural: v('rural'),
     outroLocal: v('outroLocal'), ufInst: v('ufInst'), cidadeInst: semAcento(v('cidadeInst')).toUpperCase() };
 }
 function validar() {
@@ -801,6 +810,11 @@ function validar() {
   if (!(+$('sQtd').value > 0)) erros.push('Quantidade de módulos.');
   if (st.sistema !== 'micro' && !st.inversores.some(x => x.nome && +x.qtd > 0)) erros.push('Escolha o(s) inversor(es).');
   if (st.sistema === 'hibrido' && !st.baterias.some(x => x.nome && +x.qtd > 0)) erros.push('Kit híbrido: inclua a(s) bateria(s).');
+  if (TIPO === 'solar' && entregaDiversa()) {
+    if (!c.entEnd) falta('entEnd', 'Endereço de entrega (local diferente do faturamento).');
+    if (!c.entCidade) falta('entCidade', 'Cidade - UF da entrega.');
+    if (!$('entMapa').files.length) { $('entMapa').classList.add('erro'); erros.push('Entrega em outro local: anexe a imagem do Google Maps com a distância entre os locais.'); }
+  }
   if ($('pCond').value === 'OUTRA' && !$('pObs').value.trim()) erros.push('Descreva a condição de pagamento nas observações.');
   if ($('pCond').value === 'V0SL' && !$('finTexto').value.trim() && !$('finCarta').files.length) {
     $('finTexto').classList.add('erro'); erros.push('Financiamento: digite o texto de autorização do banco para a NF ou anexe a carta de autorização.');
@@ -894,7 +908,7 @@ let ULTIMO_REG = null;  // { chave, r }: mesmo pedido gerado de novo (folha e e-
 async function registrarNaThp(c) {
   const pedido = TIPO === 'bess' ? pedidoBess(c) : pedidoParaThp(c);
   const tagEnvio = TIPO === 'bess' && /^\d+$/.test($('bProposta').value) ? $('bProposta').value : ALT_TAG;
-  const arqs = [...layoutAtivo(), ...$('finCarta').files].map(f => f.name + f.size + f.lastModified).join('|');
+  const arqs = [...layoutAtivo(), ...$('finCarta').files, ...$('entMapa').files].map(f => f.name + f.size + f.lastModified).join('|');
   const chave = JSON.stringify({ ...pedido, numero: 0, estado: 0, alt: ALT_TAG, arqs });
   if (ULTIMO_REG && ULTIMO_REG.chave === chave) return ULTIMO_REG.r;
   try {
@@ -972,7 +986,8 @@ function layoutErros() {
 const anexosLayout = () => Promise.all([
   ...layoutAtivo().map(async f => ({ nome: f.name, base64: await lerBase64(f) })),
   // carta do banco (financiamento): imagem vai reduzida (limite do e-mail)
-  ...(TIPO === 'solar' && $('pCond').value === 'V0SL' ? [...$('finCarta').files].map(f => fotoLeve(f)) : [])]);
+  ...(TIPO === 'solar' && $('pCond').value === 'V0SL' ? [...$('finCarta').files].map(f => fotoLeve(f)) : []),
+  ...(TIPO === 'solar' && entregaDiversa() ? [...$('entMapa').files].map(f => fotoLeve(f)) : [])]);
 function envioUi(r) {
   const b = $('rEnvio');
   if (!r) { b.hidden = true; $('bEmail').hidden = true; return; }
@@ -1045,7 +1060,7 @@ function folhaBess(c, reg) {
     : [['Razão social', c.razao], ['CNPJ', fDoc(c.cnpj)], ['Inscrição estadual', c.ie || '–'], ['Contribuinte de ICMS', c.contribuinte]])
     .concat([['Endereço', c.endereco], ['CEP', fCep(c.cep)], ['Cidade - UF', `${c.cidade} - ${c.uf}`], ['Localização (Maps)', c.maps || '–'],
       ['E-mail de contato', c.email], ['E-mail para XML da NF', c.emailXml], ['Telefone para agendar a entrega', fTel(c.telefone)],
-      ['Entrega', c.entrega === 'integrador' ? 'No endereço do integrador (combinar com a transportadora)' : 'No endereço do cliente'], ['Zona rural', c.rural ? 'Sim — estrada de chão' : 'Não']]);
+      ['Entrega', entregaTxt(c)], ['Zona rural', c.rural ? 'Sim — estrada de chão' : 'Não']]);
   if ($('pCond').value === 'V0SL') {
     if ($('finBanco').value.trim()) dados.push(['Agente financeiro', $('finBanco').value.trim()]);
     dados.push(['Observações da NF (financiamento)', $('finTexto').value.trim() || `Conforme carta de autorização do banco anexa (${$('finCarta').files[0]?.name || ''}) — a THP transcreve o texto.`]);
@@ -1096,7 +1111,7 @@ async function gerarFolha() {
     ['Endereço', c.endereco], ['CEP', fCep(c.cep)], ['Cidade - UF', `${c.cidade} - ${c.uf}`],
     ['Localização (Maps)', c.maps || '–'], ['E-mail de contato', c.email], ['E-mail para XML da NF', c.emailXml],
     ['Telefone para agendar a entrega', fTel(c.telefone)],
-    ['Entrega', c.entrega === 'integrador' ? 'No endereço do integrador (combinar com a transportadora)' : 'No endereço do cliente'],
+    ['Entrega', entregaTxt(c)],
     ['Zona rural', c.rural ? 'Sim — estrada de chão' : 'Não'],
     ['Condição de pagamento', cond],
     ['ICMS', 'Isento (gerador fotovoltaico) — lista × 0,93'],
@@ -1246,6 +1261,7 @@ function restaurarRascunho(obj) {
   if (r.campos?.ufInst) { $('cUfInst').value = r.campos.ufInst; cidadesUf(r.campos.ufInst, 'cCidadeInst'); $('cCidadeInst').value = normCidade(r.campos.cidadeInst || ''); }
   if (digitos(r.campos?.cep).length === 8) setTimeout(consultarCep, 0);
   document.querySelectorAll('.loc2').forEach(x => x.hidden = !$('cOutroLocal').checked);
+  entregaUi();
   Object.assign(st, r.st || {});
   if (CAT.itens.some(i => i.nome === r.modulo)) $('sModulo').value = r.modulo;
   $('sQtd').value = r.qtd || 20; if (r.micro) $('sMicro').value = r.micro;

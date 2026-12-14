@@ -86,11 +86,19 @@
           <label class="c2">E-mail de contato *<input class="inp" data-c="email" type="email"></label>
           <label class="c2">E-mail para XML da NF *<input class="inp" data-c="emailXml" type="email"></label>
           <label class="c2">Telefone p/ agendar entrega *<input class="inp" data-c="telefone" inputmode="tel" placeholder="(86) 99999-9999"></label>
-          <label class="c2">Entrega<select class="inp" data-c="entrega"><option value="cliente">No endereço do cliente</option><option value="integrador">No endereço do integrador</option></select></label>
+          <label class="c2">Entrega<select class="inp" data-c="entrega" id="cEntrega"><option value="cliente">No endereço do cliente</option><option value="integrador">No galpão do integrador</option><option value="outro">Em outro local</option></select></label>
           <label class="c2 chk"><input type="checkbox" data-c="rural"> Entrega em zona rural (estrada de chão)</label>
           <label class="c2 chk"><input type="checkbox" data-c="outroLocal" id="cOutroLocal"> Instalação em outra cidade</label>
           <label class="loc2 nova-linha" hidden>UF da instalação<select class="inp" data-c="ufInst" id="cUfInst"></select></label>
           <label class="loc2 c2" hidden>Cidade da instalação<select class="inp" data-c="cidadeInst" id="cCidadeInst"></select></label>
+          <div class="ent linha-cheia" id="entBox" hidden>
+            <p class="nota">Entrega em local diferente do faturamento: informe o endereço de entrega e <b>anexe a imagem do Google Maps com a rota e a distância</b> entre o endereço do cliente (faturamento) e o local de entrega.</p>
+            <div class="grid">
+              <label class="c4">Endereço de entrega *<input class="inp" data-c="entEnd" id="entEnd" placeholder="Rua, nº, bairro — galpão / obra"></label>
+              <label class="c2">Cidade - UF da entrega *<input class="inp" data-c="entCidade" id="entCidade" placeholder="Teresina - PI"></label>
+              <label class="c2">Imagem do Google Maps com a distância *<input class="inp" type="file" id="entMapa" accept="image/png,image/jpeg,.pdf,application/pdf"></label>
+            </div>
+          </div>
         </div>
       </section>
 
