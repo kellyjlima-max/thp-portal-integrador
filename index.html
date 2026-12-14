@@ -195,6 +195,15 @@
           <label class="c2">Modalidade de frete<select class="inp" id="pFrete"></select></label>
           <label class="c2">Condição de pagamento<select class="inp" id="pCond"></select></label>
           <p class="nota linha-cheia" id="fNota"></p>
+          <div class="fin linha-cheia" id="finBox" hidden>
+            <p class="nota">Financiamento bancário: a NF sai com o texto de autorização do agente financeiro nas observações. Digite o texto exatamente como o banco pede <b>ou</b> anexe a carta de autorização do banco — o portal lê a carta e preenche o texto para você conferir.</p>
+            <div class="grid">
+              <label class="c2">Agente financeiro (banco)<input class="inp" id="finBanco" placeholder="ex.: Banco do Nordeste do Brasil S.A."></label>
+              <label class="c2">Carta de autorização do banco (PDF ou imagem)<input class="inp" type="file" id="finCarta" accept=".pdf,application/pdf,image/png,image/jpeg"></label>
+              <label class="c4">Texto de autorização para as observações da NF *<textarea class="inp" id="finTexto" rows="4" placeholder="ex.: Mercadoria alienada fiduciariamente ao Banco X S.A., CNPJ 00.000.000/0001-00, conforme contrato nº ..."></textarea></label>
+            </div>
+            <p class="nota" id="finNota"></p>
+          </div>
           <label class="c2">Observações para a THP<textarea class="inp" id="pObs" rows="3" placeholder="Prazo, contato da obra, etc."></textarea></label>
         </div>
         <p class="nota" id="pNota"></p>

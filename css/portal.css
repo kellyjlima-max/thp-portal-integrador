@@ -792,3 +792,8 @@ body.lat-min .lat-rec { margin:0; }
 .pd-pend-tab .acoes { text-align:right; display:flex; gap:14px; justify-content:flex-end; }
 .pd-pend-tab .lnk { display:inline-flex; align-items:center; gap:4px; text-decoration:none; }
 a.pd-alterar { text-decoration:none; }
+
+/* Condição de pagamento: financiamento bancário (texto do banco nas observações da NF) */
+.fin { background:var(--azul2); border:1px solid #cfe2f1; border-radius:10px; padding:12px 14px; }
+.fin .grid { margin-top:8px; }
+.fin textarea { min-height:88px; }

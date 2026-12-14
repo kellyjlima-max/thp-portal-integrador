@@ -188,6 +188,7 @@ function montarFormulario() {
   $('dEsp').onchange = () => { descontoUi(); calcular(); };
   descontoPadrao();
   $('pFrete').onchange = calcular; $('pCond').onchange = () => { condNota(); calcular(); };
+  $('finCarta').onchange = lerCartaFin; ['finBanco', 'finTexto'].forEach(id => $(id).addEventListener('input', salvarRascunho));
   $('bAddExtra').onclick = addExtra;
   $('xBusca').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addExtra(); } };
   $('bRestaurar').onclick = () => { st.ajustes = {}; calcular(); };
@@ -363,6 +364,7 @@ function condicoes() {
   const pf = document.querySelector('input[name=tipoCli]:checked')?.value === 'PF';
   const atual = $('pCond').value;
   const ops = [['V000', 'À vista – depósito/transferência (V000)'], ['VB00', 'À vista – boleto (VB00)']];
+  ops.push(['FIN', 'Financiamento bancário (agente financeiro)']);
   if (!pf) CAT.cartao.forEach(c => ops.push([c.codigo, `Cartão de crédito ${c.prazo} (${c.codigo})`]));
   if (!pf) ops.push(['OUTRA', 'Outra condição (descrever nas observações)']);
   $('pCond').innerHTML = ops.map(([v, t]) => opt(v, t)).join('');
@@ -372,8 +374,26 @@ function condicoes() {
 function condNota() {
   const c = CAT && CAT.cartao.find(x => x.codigo === $('pCond').value);
   const pf = document.querySelector('input[name=tipoCli]:checked')?.value === 'PF';
+  $('finBox').hidden = $('pCond').value !== 'FIN';
   $('pNota').textContent = c ? `Pagamento em cartão tem custo financeiro de ${fmt(c.custo * 100, 2)}% na WEG — a THP confirma o valor final antes de implantar.`
-    : pf ? 'Pessoa física: pagamento somente à vista (depósito ou boleto).' : '';
+    : pf ? 'Pessoa física: à vista (depósito ou boleto) ou financiamento bancário.' : '';
+}
+// Carta de autorização do banco → texto das observações da NF (lido no servidor; o integrador confere)
+async function lerCartaFin() {
+  const f = $('finCarta').files[0];
+  if (!f) return;
+  if (f.size > 8 * 1024 * 1024) { $('finNota').textContent = 'Arquivo grande demais (máx. 8 MB).'; return; }
+  $('finNota').textContent = 'Lendo a carta do banco…';
+  try {
+    const r = await api('/api/financiamento_ler', { method: 'POST', body: JSON.stringify({ nome: f.name, tipo: f.type, base64: await lerBase64(f) }) });
+    if (r.banco && !$('finBanco').value.trim()) $('finBanco').value = r.banco;
+    if (r.texto) { $('finTexto').value = r.texto; $('finTexto').classList.remove('erro'); }
+    $('finNota').textContent = r.texto ? 'Texto preenchido a partir da carta — confira com a carta antes de enviar.'
+      : 'Não encontrei o texto na carta. Digite o texto ou envie assim mesmo: a carta vai anexa e a THP transcreve.';
+  } catch (e) {
+    if (e.message !== 'login') $('finNota').textContent = 'Não consegui ler a carta agora. Digite o texto ou envie assim mesmo: a carta vai anexa e a THP transcreve.';
+  }
+  salvarRascunho();
 }
 function freteAuto() {
   const uf = localUf();
@@ -734,7 +754,7 @@ function validar() {
     if (!c.nome) falta('nome', 'Nome completo do cliente.');
     if (!cpfOk(c.cpf)) falta('cpf', 'CPF inválido: os dígitos verificadores não conferem.');
     if (!c.nascimento) falta('nascimento', 'Data de nascimento (pessoa física).');
-    if (TIPO === 'solar' && !['V000', 'VB00'].includes($('pCond').value)) erros.push('Pessoa física: pagamento somente à vista.');
+    if (TIPO === 'solar' && !['V000', 'VB00', 'FIN'].includes($('pCond').value)) erros.push('Pessoa física: pagamento à vista ou financiamento bancário.');
   } else {
     if (!c.razao) falta('razao', 'Razão social do cliente.');
     if (!cnpjOk(c.cnpj)) falta('cnpj', 'CNPJ inválido.');
@@ -774,6 +794,9 @@ function validar() {
   if (st.sistema !== 'micro' && !st.inversores.some(x => x.nome && +x.qtd > 0)) erros.push('Escolha o(s) inversor(es).');
   if (st.sistema === 'hibrido' && !st.baterias.some(x => x.nome && +x.qtd > 0)) erros.push('Kit híbrido: inclua a(s) bateria(s).');
   if ($('pCond').value === 'OUTRA' && !$('pObs').value.trim()) erros.push('Descreva a condição de pagamento nas observações.');
+  if ($('pCond').value === 'FIN' && !$('finTexto').value.trim() && !$('finCarta').files.length) {
+    $('finTexto').classList.add('erro'); erros.push('Financiamento: digite o texto de autorização do banco para a NF ou anexe a carta de autorização.');
+  }
   if ($('eTipo').value === 'solo') {
     const l = soloLayout(), n = +$('sQtd').value || 0;
     (st.arranjos || []).forEach((x, k) => {
@@ -851,6 +874,7 @@ function pedidoParaThp(c) {
     numero: numeroPedido(), sistema: st.sistema, descricao: descricaoSistema(), kwp: Math.round(kit.kwp * 100) / 100, modulos: cfg.qtdModulos,
     lista: CAT.lista, frete: ULTIMO.fr.nome, condicao: $('pCond').selectedOptions[0].textContent, desconto: ULTIMO.desc.rotulo,
     negociacaoEspecial: ULTIMO.desc.esp && ULTIMO.desc.extra ? `${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}` : null,
+    financiamento: $('pCond').value === 'FIN' ? { banco: $('finBanco').value.trim(), textoNf: $('finTexto').value.trim(), carta: $('finCarta').files[0]?.name || null } : undefined,
     total: ULTIMO.totalFinal, totalBruto: Math.round(preco.total * 100) / 100, verba: ULTIMO.verba, obs: $('pObs').value.trim(), justificativa: ALT_OV ? ALT_JUST.trim() : undefined, estrutura: $('eTipo').selectedOptions[0]?.textContent || '',
     layoutSolo: $('eTipo').value === 'solo' ? (() => { const l = soloLayout(); return [...l.arr.map(x => `${x.mesas} mesa(s) × ${x.mod} módulos por mesa = ${x.mesas * x.mod} módulos`), ...(l.obs ? ['Obs.: ' + l.obs] : [])]; })() : undefined,
     cliente: { ...c, cnpj: c.pf ? undefined : fDoc(c.cnpj), cpf: c.pf ? fDoc(c.cpf, true) : undefined, cep: fCep(c.cep), telefone: fTel(c.telefone) },
@@ -862,7 +886,7 @@ let ULTIMO_REG = null;  // { chave, r }: mesmo pedido gerado de novo (folha e e-
 async function registrarNaThp(c) {
   const pedido = TIPO === 'bess' ? pedidoBess(c) : pedidoParaThp(c);
   const tagEnvio = TIPO === 'bess' && /^\d+$/.test($('bProposta').value) ? $('bProposta').value : ALT_TAG;
-  const arqs = layoutAtivo().map(f => f.name + f.size + f.lastModified).join('|');
+  const arqs = [...layoutAtivo(), ...$('finCarta').files].map(f => f.name + f.size + f.lastModified).join('|');
   const chave = JSON.stringify({ ...pedido, numero: 0, estado: 0, alt: ALT_TAG, arqs });
   if (ULTIMO_REG && ULTIMO_REG.chave === chave) return ULTIMO_REG.r;
   try {
@@ -937,7 +961,10 @@ function layoutErros() {
   if (tot > LAYOUT_MAX) return ['Layout da estrutura de solo: até 3 MB no total.'];
   return [];
 }
-const anexosLayout = () => Promise.all(layoutAtivo().map(async f => ({ nome: f.name, base64: await lerBase64(f) })));
+const anexosLayout = () => Promise.all([
+  ...layoutAtivo().map(async f => ({ nome: f.name, base64: await lerBase64(f) })),
+  // carta do banco (financiamento): imagem vai reduzida (limite do e-mail)
+  ...(TIPO === 'solar' && $('pCond').value === 'FIN' ? [...$('finCarta').files].map(f => fotoLeve(f)) : [])]);
 function envioUi(r) {
   const b = $('rEnvio');
   if (!r) { b.hidden = true; $('bEmail').hidden = true; return; }
@@ -1011,6 +1038,10 @@ function folhaBess(c, reg) {
     .concat([['Endereço', c.endereco], ['CEP', fCep(c.cep)], ['Cidade - UF', `${c.cidade} - ${c.uf}`], ['Localização (Maps)', c.maps || '–'],
       ['E-mail de contato', c.email], ['E-mail para XML da NF', c.emailXml], ['Telefone para agendar a entrega', fTel(c.telefone)],
       ['Entrega', c.entrega === 'integrador' ? 'No endereço do integrador (combinar com a transportadora)' : 'No endereço do cliente'], ['Zona rural', c.rural ? 'Sim — estrada de chão' : 'Não']]);
+  if ($('pCond').value === 'FIN') {
+    if ($('finBanco').value.trim()) dados.push(['Agente financeiro', $('finBanco').value.trim()]);
+    dados.push(['Observações da NF (financiamento)', $('finTexto').value.trim() || `Conforme carta de autorização do banco anexa (${$('finCarta').files[0]?.name || ''}) — a THP transcreve o texto.`]);
+  }
   if (c.outroLocal) dados.push(['Local da instalação', `${c.cidadeInst} - ${c.ufInst}`]);
   if (ALT_OV && ALT_JUST.trim()) dados.push(['Justificativa da alteração', ALT_JUST.trim()]);
   const prop = [['Cotação / proposta aprovada', $('bCotacao').value.trim()], ['Valor aprovado', brl(valorBr($('bValor').value))],
@@ -1167,6 +1198,7 @@ async function abrirEmail() {
     ...(ULTIMO.verba > 0 ? [`Verba de marketing: ${brl(ULTIMO.verba)} (total antes da verba ${brl(preco.total)})`] : []),
     ...(ULTIMO.desc.esp && ULTIMO.desc.extra ? [`Negociação especial: ${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}`] : []),
     `Pagamento: ${$('pCond').selectedOptions[0].textContent}`,
+    ...($('pCond').value === 'FIN' ? [`Observações da NF (financiamento): ${$('finTexto').value.trim() || 'conforme carta do banco anexa'}`] : []),
     `Frete: ${ULTIMO.fr.nome}`, '',
     '(Anexar o PDF da folha do pedido antes de enviar.)', '', `Integrador: ${ME.integrador || ME.nome}`,
   ].join('\n');
@@ -1181,7 +1213,7 @@ function estadoRascunho() {
       campos, tipoCli: document.querySelector('input[name=tipoCli]:checked').value, st,
       modulo: $('sModulo').value, qtd: $('sQtd').value, micro: $('sMicro').value, sb: $('sStringBox').checked, ga: $('sGarantia').checked,
       est: ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas'].map(id => $(id).value),
-      frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value,
+      frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value, fin: [$('finBanco').value, $('finTexto').value],
       desc: [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value], verba: [$('vUsar').checked, $('vValor').value],
       soloObs: $('soObs').value, lista: CAT.id,
       tipoPed: TIPO, bess: ['bProposta', 'bCotacao', 'bValor', 'bOC', 'bCond', 'bResp', 'bObs'].map(id => $(id).value),
@@ -1214,6 +1246,7 @@ function restaurarRascunho(obj) {
   condicoes();
   if (CAT.frete.some(f => f.nome === r.frete) || r.frete === FRETE_CD_PE_NOME) $('pFrete').value = r.frete;
   if (r.cond) $('pCond').value = r.cond;
+  [$('finBanco').value, $('finTexto').value] = r.fin || ['', '']; condNota();
   $('pObs').value = r.obs || '';
   $('soObs').value = r.soloObs || '';
   if (r.desc) { [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value] = r.desc; descontoUi(); }
