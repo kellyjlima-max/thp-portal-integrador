@@ -10,6 +10,7 @@ const VERBA_LIMITE = 0.02;
 const r2v = v => Math.round((+v || 0) * 100) / 100;
 let VERBA = null;   // extrato do próprio login (usado no pedido); equipe THP recebe o resumo e não tem saldo próprio
 let vbComo = '';    // equipe THP: integrador aberto na aba
+let vbAjuste = false;  // o valor digitado passou do máximo e foi travado (aviso até o próximo valor digitado)
 // Créditos de um ano valem até 10/02 do ano seguinte (usos até 10/02 consomem a verba do ano anterior)
 const ANO_ATUAL = (() => { const h = new Date(), a = h.getFullYear(); return (h.getMonth() === 0 || (h.getMonth() === 1 && h.getDate() <= 10)) ? a - 1 : a; })();
 const validade = a => `10/02/${a + 1}`;
@@ -22,7 +23,11 @@ async function carregarVerba() {
 }
 
 // ── No pedido ──
-const verbaValor = () => $('vUsar').checked ? r2v(valorBr($('vValor').value)) : 0;
+const verbaValor = () => {
+  if (!$('vUsar').checked) return 0;
+  const v = r2v(valorBr($('vValor').value)), teto = $('vMax').dataset.v;
+  return ME && !ME.thp && teto !== undefined ? Math.min(v, r2v(+teto)) : v;  // integrador nunca passa do máximo
+};
 const verbaMax = total => r2v(total * VERBA_LIMITE);
 function verbaDisponivel() {
   if (!VERBA || !VERBA.totais) return null;
@@ -36,12 +41,15 @@ function verbaUi(totalBruto) {
   const max = verbaMax(totalBruto), disp = verbaDisponivel();
   const teto = disp == null ? max : Math.max(0, Math.min(max, disp));
   $('vMax').dataset.v = teto;
+  const ajustou = usar && ME && !ME.thp && valorBr($('vValor').value) > teto + 0.005;
+  if (ajustou) { $('vValor').value = fmt(teto, 2); vbAjuste = true; }  // integrador: trava no máximo (2% do total e saldo)
   const semSaldo = disp != null && disp <= 0;
   $('vUsar').disabled = semSaldo && !usar;
   $('vUsar').parentElement.title = semSaldo ? 'Sem verba de marketing disponível' : '';
   $('vNota').innerHTML = `Máximo neste pedido: <b>${brl(max)}</b> (2% do total) · `
     + (disp == null ? (ME && ME.thp ? 'login THP: saldo não conferido (teste)' : 'saldo indisponível no momento')
-      : `Disponível: <b class="${disp > 0 ? 'ok' : 'neg'}">${brl(Math.max(0, disp))}</b>`);
+      : `Disponível: <b class="${disp > 0 ? 'ok' : 'neg'}">${brl(Math.max(0, disp))}</b>`)
+    + (vbAjuste && usar ? `<br><b class="neg">Valor ajustado ao máximo permitido (${brl(teto)}).</b>` : '');
 }
 function verbaErros(totalBruto) {
   const v = verbaValor();
@@ -54,8 +62,18 @@ function verbaErros(totalBruto) {
   return [];
 }
 $('vUsar').onchange = () => { if ($('vUsar').checked && !valorBr($('vValor').value)) $('vValor').value = ''; calcular(); };
-$('vValor').oninput = () => { $('vValor').classList.remove('erro'); calcular(); };
-$('vValor').onblur = () => { const v = valorBr($('vValor').value); $('vValor').value = v ? fmt(v, 2) : ''; };
+// Integrador: trava no máximo (2% do total e o saldo disponível) já ao digitar
+function verbaTravar() {
+  if (ME && ME.thp) return false;
+  const teto = +$('vMax').dataset.v || 0, v = valorBr($('vValor').value);
+  if (!(v > teto + 0.005)) return false;
+  $('vValor').value = fmt(teto, 2);
+  $('vNota').innerHTML = `<b class="neg">Valor ajustado ao máximo permitido: ${brl(teto)}</b> (2% do total do pedido${verbaDisponivel() != null ? ' e saldo disponível' : ''}).`;
+  return true;
+}
+const travarEAvisar = () => { if (verbaTravar()) { const n = $('vNota').innerHTML; calcular(); $('vNota').innerHTML = n; } };
+$('vValor').oninput = () => { vbAjuste = false; $('vValor').classList.remove('erro'); calcular(); travarEAvisar(); };
+$('vValor').onblur = () => { const v = valorBr($('vValor').value); $('vValor').value = v ? fmt(v, 2) : ''; travarEAvisar(); };
 $('vMax').onclick = () => { $('vValor').value = fmt(+$('vMax').dataset.v || 0, 2); $('vValor').classList.remove('erro'); calcular(); };
 
 // ── Aba Verba de marketing ──
