@@ -177,6 +177,9 @@ function montarFormulario() {
   $('cUfInst').onchange = () => { cidadesUf($('cUfInst').value, 'cCidadeInst'); freteAuto(); calcular(); };
   $('cCep').addEventListener('input', () => { if (digitos($('cCep').value).length === 8) consultarCep(); else { CEP_INFO = null; $('cepMsg').textContent = ''; } });
   $('cCep').addEventListener('blur', consultarCep);
+  ['cRua', 'cBairro'].forEach(id => $(id).addEventListener('input', cepPorEndereco));
+  ['cUf', 'cCidade'].forEach(id => $(id).addEventListener('change', cepPorEndereco));
+  $('cCep').addEventListener('input', () => { if (digitos($('cCep').value).length !== 8) $('cepSug').hidden = true; });
   $('cCnpj').addEventListener('input', () => { if (digitos($('cCnpj').value).length === 14) consultarCnpj(); else { CNPJ_INFO = null; $('cnpjMsg').textContent = ''; } });
   $('cCnpj').addEventListener('blur', consultarCnpj);
   $('cCpf').addEventListener('input', conferirCpf); $('cCpf').addEventListener('blur', conferirCpf);
@@ -341,9 +344,11 @@ async function consultarCep() {
     const j = await r.json();
     if (j.erro) {
       CEP_INFO = { cep: d, ok: false };
-      $('cCep').classList.add('erro'); $('cepMsg').textContent = 'CEP não encontrado nos Correios.'; $('cepMsg').className = 'cep-msg ruim';
+      $('cCep').classList.add('erro'); $('cepMsg').textContent = 'CEP não encontrado nos Correios. Preencha UF, cidade, rua, número e bairro: buscamos o CEP certo pelo endereço.'; $('cepMsg').className = 'cep-msg ruim';
+      cepPorEndereco();
       return;
     }
+    $('cepSug').hidden = true;
     const cidade = normCidade(j.localidade);
     const cidadeAntes = normCidade($('cCidade').value), ufAntes = $('cUf').value;
     CEP_INFO = { cep: d, ok: true, uf: j.uf, cidade };
@@ -364,6 +369,39 @@ async function consultarCep() {
     $('cepMsg').textContent = 'Não foi possível consultar o CEP agora. Confira UF e cidade.'; $('cepMsg').className = 'cep-msg ruim';
   }
 }
+// CEP inexistente: busca nos Correios (ViaCEP) pelo endereço digitado e sugere o CEP certo
+let CEP_SUG_T = null, CEP_SUG_Q = '';
+function cepPorEndereco() {
+  clearTimeout(CEP_SUG_T);
+  const box = $('cepSug');
+  if (!(CEP_INFO && CEP_INFO.ok === false && CEP_INFO.cep === digitos($('cCep').value))) { box.hidden = true; return; }
+  const uf = $('cUf').value, cid = $('cCidade').value;
+  const rua = semAcento($('cRua').value).replace(/^\s*(rua|r\.|avenida|av\.?|travessa|tv\.?|rodovia|rod\.?|estrada|est\.?|praca|pca\.?)\s+/i, '').replace(/[^\w\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
+  box.hidden = false;
+  if (!uf || !cid || rua.length < 3) { box.innerHTML = '<span class="cep-msg">Preencha UF, cidade e rua (e o bairro) para buscarmos o CEP correto nos Correios.</span>'; return; }
+  CEP_SUG_T = setTimeout(async () => {
+    const q = `${uf}/${encodeURIComponent(semAcento(titulo(cid)))}/${encodeURIComponent(rua)}`;
+    CEP_SUG_Q = q;
+    box.innerHTML = '<span class="cep-msg">Buscando CEP pelo endereço nos Correios…</span>';
+    let lista = null;
+    try { const r = await fetch(`https://viacep.com.br/ws/${q}/json/`); lista = await r.json(); } catch (e) { lista = null; }
+    if (CEP_SUG_Q !== q) return;   // o integrador já mudou o endereço
+    if (!Array.isArray(lista)) { box.innerHTML = '<span class="cep-msg ruim">Não foi possível consultar os Correios agora. Confira o CEP com o cliente.</span>'; return; }
+    if (!lista.length) { box.innerHTML = '<span class="cep-msg ruim">Nenhum CEP encontrado para essa rua nessa cidade. Confira o nome da rua (sem abreviar) ou o CEP com o cliente.</span>'; return; }
+    const bai = normCidade($('cBairro').value);
+    const nota = x => (bai && normCidade(x.bairro) === bai ? 0 : bai && normCidade(x.bairro).includes(bai) ? 1 : 2);
+    lista.sort((a, b) => nota(a) - nota(b));
+    box.innerHTML = '<span class="cep-msg">CEPs dos Correios para esse endereço — clique para usar:</span>' + lista.slice(0, 6).map(x =>
+      `<button type="button" class="cep-op" data-cep="${esc(digitos(x.cep))}"><b>${esc(x.cep)}</b> · ${esc(x.logradouro)}${x.complemento ? ' (' + esc(x.complemento) + ')' : ''}${x.bairro ? ' · ' + esc(x.bairro) : ''}</button>`).join('') +
+      (lista.length > 6 ? `<span class="cep-msg">+${lista.length - 6} CEPs: informe o bairro para filtrar.</span>` : '');
+    box.querySelectorAll('.cep-op').forEach(b => b.onclick = () => {
+      const num = $('cNum').value;
+      $('cCep').value = b.dataset.cep; CEP_INFO = null; box.hidden = true;
+      consultarCep().then(() => { if (num && !$('cNum').value) $('cNum').value = num; });
+    });
+  }, 600);
+}
+
 // Entrega fora do endereço de faturamento (galpão do integrador ou outro local): endereço + imagem do Maps com a distância
 const entregaDiversa = () => $('cEntrega').value !== 'cliente';
 function entregaUi() { $('entBox').hidden = !entregaDiversa(); }
