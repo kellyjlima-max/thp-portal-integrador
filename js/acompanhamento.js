@@ -84,7 +84,11 @@ function passoPedido(p) {  // índice do último passo concluído (0..5) e se fo
   const pe = previsaoEntrega(p);
   if (pe ? n >= 4 && pe <= new Date().toLocaleDateString('sv-SE') : !soVenda && /entregue/i.test(p.etapa || '')) n = 5;
   if (p.recebidoEm) n = 5;  // o integrador avisou por e-mail que recebeu o material
-  return { n, canc, soVenda };
+  // Planner da THP (exportação importada): vale sempre a etapa MAIS ADIANTADA entre o portal e o Planner (Kelly, 14/12/2026)
+  const pl = p.planner && !canc ? p.planner.n : -1;
+  const doPlanner = pl > n;
+  if (doPlanner) n = pl;
+  return { n, canc, soVenda, doPlanner };
 }
 // Mesmas colunas do quadro do Planner da THP (bucket = etapa em que o pedido está)
 const BUCKETS = [['implantar', 'Implantar pedido'], ['liberacao', 'Aguardando liberação do pedido'], ['pagamento', 'Aguardando pagamento'],
@@ -98,7 +102,7 @@ function grupoPedido(p) {
   if (canc) return 'cancelados';
   if (n >= 5) return 'entregue';
   if (n === 4) return 'rota';
-  if (n === 3 && p.liberacaoFinanceira) return 'faturamento';  // liberado no crédito (RITM) → faturar em até 7 dias úteis
+  if (n === 3 && (p.liberacaoFinanceira || (p.planner && p.planner.fat && p.planner.n === 3))) return 'faturamento';  // liberado no crédito (RITM) → faturar em até 7 dias úteis
   return ['implantar', 'liberacao', 'pagamento', 'credito'][n];
 }
 function cardMini(p) {
@@ -323,6 +327,7 @@ function cardPedido(p, naGaveta) {
         <div class="pd-etapa ${canc ? 'canc' : n >= 5 ? 'fim' : ''}">${etapa}</div>
         <div class="pd-tl ${canc ? 'canc' : ''}">${tl}</div>
         ${soNfVenda && !canc ? `<div class="pd-info">${ICP.nota}Só a NF de venda foi emitida; a NF de remessa (que leva o material) sai depois do pagamento.</div>` : ''}
+        ${passoPedido(p).doPlanner ? `<div class="pd-info">${ICP.ok}Etapa conforme o Planner da THP: ${esc(p.planner.bucket)}</div>` : ''}
         ${p.outroRep ? `<div class="pd-info">${ICP.nota}Implantado por ${esc(p.outroRep)} (região fora da THP): a NF chega pelo e-mail do representante</div>` : ''}
         ${p.recebidoEm && !canc ? `<div class="pd-info ok">${ICP.ok}${p.entregaThp ? 'Entrega confirmada pela THP' : 'Recebimento confirmado pelo integrador'} em ${fData(p.recebidoEm)}</div>` : ''}
         ${pagoPedido(p) ? `<div class="pd-info ok">${ICP.cartao}Comprovante de pagamento recebido${p.pagamentoEm ? ' em ' + fData(p.pagamentoEm) : ''}</div>` : ''}

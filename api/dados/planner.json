@@ -1,0 +1,1535 @@
+{
+"planos": {
+"1037887": {
+"nome": "Nordeste Energia - 1037887",
+"importado": "2026-12-14",
+"tarefas": {
+"RAFAEL FONTENELES DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA DAS DORES CAVALCANTE SOUZA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"IGNA DA ROCHA MOTA CORONEL": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANA CRISTINA DE SOUSA PEREIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA EUNICE DOS SANTOS MACHADO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LEONARDO MAURICIO PORTELA DUTRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE GABRIEL PAIVA TOBIAS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ZEFERINO CARVALHO CASTELO BRANCO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LILIA RODRIGUES LIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ERNANE PORTELA COSTA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO JOSE PESSOA DE SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA DA CONCEICAO DOS SANTOS VERAS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"WILLAN ALVES DE ARAUJO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"RENAN MATIAS DA CONCEICAO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ERIMILTON DE CARVALHO PEREIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"CLEYDIANE AMARANTE SOUSA DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE ALENILDO PEREZ DE SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"HANA QUEIROZ SA DE ALBUQUERQUE": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"NELY DE ARAUJO MARQUES SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ELIZANGELA ABREU SALES MACHADO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"IVANA DAMASCENO E SOUZA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE MARIA ALVES DE CASTRO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA DO SOCORRO CARVALHO E SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA ZENILDA DOS SANTOS SANTANA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOAO BATISTA DOS SANTOS ARAUJO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE HERBETH MUNIZ ALVES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ELIZETE ALVES DE MORAIS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"CLAUDIVAM SOUZA OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE BRIANO DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOAO FERREIRA DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LUIS EDUARDO DA SILVA BASTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA TERESA ALMENDRA SIQUEIRA MENDES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA ODETE PEREIRA TAVARES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"GILMARA MESQUITA DE SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ZENILDA ALVES VERAS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO ISMAEL OLIVEIRA FORTUNA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE ALEXANDRE NASSIF": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"DOMINGOS DE SOUZA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MANOEL SOARES DE SOUSA JUNIOR": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA DAS GRACAS ARAGAO DA CRUZ": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JAILSON ALVES DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO MARCOS MACHADO PERREIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"HELANI FONTENELE ARAUJO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO ARAUJO GOMES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MOISES DO NASCIMENTO REIS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LUCAS BARBOSA SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"KALYNE ROCHA BRITO NASCIMENTO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOAQUIM PIMENTEL FERREIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MAURO SERGIO INACIO MOTA JUNIOR": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"VALDINAR OLIVEIRA CAETANO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"PAULO SERGIO CARVALHO SOARES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"THIAGO PAZ DO NASCIMENTO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO MARCOS ARAUJO DE OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCIVAN DE OLIVEIRA COSTA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"CLENA VERAS DE OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"DANIEL ALBUQUERQUE CARVALHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIA EDINEUDA PEREIRA DO NASCIMENTO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO CARLOS RODRIGUES DE SOUZA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARGARIDA ROCHA DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"PEDRO JOSE ROCHA COELHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"PAULO ROBERTO LIMA TEOFILO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCA MARIA SANTOS DE SOUZA SIPRIANO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"NAZIMAR EUGENIO VIEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO KLECIOMAR ALMEIDA DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FELIPE DE ARAUJO GALVAO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"GUILHERME MATIAS DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"NATALIA COELHO DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARILENE TELES DE SOUZA OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"PEDRO OLIVEIRA BARBOSA JUNIOR": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA OLIVEIRA DE SOUZA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO ALCEMIR COSTA DO NASCIMENTO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MANOEL NAZARENO AMORIM DANTAS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO AIRTON SILVA ALVES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"NORDESTE KHW": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"NORDESTE KWH": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA IVONETE MACHADO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO LEAL DE SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO DAS CHAGAS OLIVEIRA FONTENELE": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA DO LIVRAMENTO VAZ VERAS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"SABRINA FONTENELE CUNHA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JAMES TELES DE SOUSA OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO ALVES DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE SIMIAO DA CRUZ JUNIOR": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"TERESA CRISTINA SILVA DO NASCIMENTO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE ROBERTO DO NASCIMENTO CRUZ": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA ROZILA LOIOLA CARVALHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"RICARDO DA COSTA NASCIMENTO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA DAS GRACAS BORGES DE SOUSA SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ADA REGO SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA DAS GRACAS CARNEIRO OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"SAVIO MACHADO DO AMARAL": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"DAVID THARLES DE ARAUJO SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO DANIEL CARDOSO DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"RUTINEIA DE SOUZA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIA BERENICE DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LUIS FELIPE GONCALVES ACRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EDER HONORATO ALVES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO ALCIONE SALES DE OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE MARIA LUCAS DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO VIEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"NUBIA ALAFAETE ALMEIDA LOPES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"HERNANE PORTO RODRIGUES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FELIPE CALAZANS DE MENDONCA PEREIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO JOSE RODRIGUES FILHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO JOSE DE SOUSA ALBUQUERQUE": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA LUCIA DAMIAO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ARLENE ALVES DE CARVALHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO ESTEVAO DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LEONARDO ALMEIDA SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EDINALDA SOARES VIANA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"WELLINGTON CARDOSO DE SANTANA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"CLIMATTO REFRIGERACAO LTDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ARMANDO BORGES DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA GLEICIANE DE LIMA CAVALCANTE": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LAILA YSTEFANE DUTRA NASCIMENTO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"RAIMUNDA SOUZA DE CARVALHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA KLECIANE ALMEIDA DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"KELLY MARIA DA COSTA SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOAO BATISTA DE OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"NORDESTE": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"BRUNA PIRES CANDEIRA MOTA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"PONTES INDUSTRIA DE CERA DO PIAUI L": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO KLEBER QUEIROZ DA ROCHA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"NEZIRA SOTERO PEREIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EDNA MARIA OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ABRAAO XIMENDES TRINDADE": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EDGARD JUNIOR MORAIS DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"R R ALVES CHAVES ARAGAO COSTA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"REGINALDO CARNEIRO PINHEIRO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ADALBERTO CARDOSO FIRMO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO JANIO DE SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO OSIMAR TEIXEIRA MONTEIRO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA DO SOCORRO FONSECA CAETANO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA FRANCISCA DE SOUSA SANTANA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO PEREIRA DA SILVA NETO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA DE FATIMA SOARES DE CARVALHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO DAS CHAGAS GOMES DE OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO LUCAS DE ASSIS GUIMARAES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"CARLILE CAMPOS JUNIOR": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"NATHIELE DE OLIVEIRA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ELOY PIRES LAGES FILHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE PAIXAO SOUZA MARTINS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"TADEU DOS SANTOS SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARCOS ANTONIO SANTOS CARDOSO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"DANIEL DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"TATIANE BARRETO STOHR": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FERNANDA LOURDES DE CARVALHO GOMES LUSTOSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"RAIMUNDA NONATA BARBOSA DE OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ADRIANA SIQUEIRA DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA VITORIA MARTINS RODRIGUES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCIENE DUARTE DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FABRICIO COSTA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"BENEDITO RIBEIRO ALVES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANDREIA BRITO VERAS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"BRUNO RENAN DA SILVA VAZ": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"IGOR NUNES GALVAO SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JACQUELINE DE SOUSA CARVALHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARCIO SILVA CASTELO BRANCO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ROGERIO LINHARES COSTA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO LUIZ DAMASCENO DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LEDA MARIA SANTOS DE SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARCOS AURELIO EVELIN RODRIGUES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO FRANCISCO MENDES DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LUIS DA CRUZ SOARES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ALDENOR PEREIRA GOMES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EDILSON DA SILVA SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"CARLOS EDUARDO RIBEIRO DE ALMEIDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ROSA LAURA CRONEMBERGER NEGREIROS DE OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE ROCINIO SILVA DO NASCIMENTO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIA LEONEIDE PEREIRA DE SOUSA LIMA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"IRANILDO JOSE GOMES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EVALDO PEREIRA DE OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"VICTOR CARVALHO DE ALMEIDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"KEILYANE FERREIRA ALMEIDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"WALDIR CARLOS DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA DAS GRACAS DE ALMEIDA CARDOSO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"BENEDITO GOMES DE OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"DIOGO DE CARVALHO BEZERRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LUIZ CARLOS DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JULIO CESAR MAGALHAES SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANDRESSA MARIA MACHADO COSTA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"HEBBE FURTADO DE ANDRADE SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"TATIANE MORAES SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA HELTA DE SOUSA AGUIAR": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"SEBASTIAO FREITAS CASTELO BRANCO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA GORETE CARVALHO DE NORMANDIA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"GLEDYSTONE SAMUEL LIMA FERREIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"REQUINTE MOVEIS PLANEJADOS LTDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO DAS CHAGAS FERREIRA DE SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO FLAVIO PEREIRA DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"PAULO DALTO NETO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EDIVAN MARQUES DE OLIVEIRA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"R R ALVES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ROGERIO DE SOUSA SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"OZITA DA SILVA FONTENELE": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANA MARIA SANTOS ALMEIDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"CARLOS AUGUSTO DAVID RIBEIRO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JEAN COSTA DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ELISNEIDE FORTUNA BENICIO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JAN KREINER": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LEILA MARIA DO NASCIMENTO LAHAN": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LUCELITA SILVA CASTELO BRANCO RODRIGUES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"PAULO MICHAEL DA SILVA SABINO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARLENE MENDES DE SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO GILSON RODRIGUES DA COSTA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"STHEFANY DE OLIVEIRA CUNHA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"RAQUEL VIEIRA DOS SANTOS SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LUCIANO DE SANTANA PEREIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FABIO DA SILVA NUNES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"TIAGO MARQUES CARVALHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"PEDRO HENRIQUE DA LUZ ALMEIDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"HENRIQUE OLIVEIRA TORRES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOHNATHA DE LIMA SOUZA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"RAIMUNDO NONATO PEREIRA DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ADONIRA JUDSON AZEVEDO CARDOSO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCA MARIA DA CONCEICAO SOUSA NUNES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ELTON CESAR VELOSO DE ARAUJO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"WANDERSON DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EURENICE ARAUJO PORTELA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"IRACI PEREIRA DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"CLEUDIMAR DA SILVA SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LUCIA MARIA SOARES DE ABREU": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"GEOVANE CARVALHO DA ROCHA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE ANTONIO DOS SANTOS LOBATO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EMISSAO DE NF FUTURA NF": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"F VERAS E VASCONCELOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EDUARDO ROCHA DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"SEVERINO CAVALCANTE DE SOUSA JUNIOR": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA LUIZA ALVES ALBUQUERQUE": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ERISNALDO DE CARVALHO OLIVEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA LAIANE PINHO DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"TIAGO VELOSO ALVES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"PABLO LUIZ BANDEIRA DE ARAUJO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"R R ALVES KWP": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANDERSON COSTA MARTINS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FARMACIA DO VALE LTDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"L L SERVICOS DE ALIMENTACAO LTDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARAZONA TEODORO GOMES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCILEIDA GONCALVES FERNANDES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"LOPES LOPES PETROLEO LTDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA ROSELENE CARVALHO DE SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"BERNADETE DA SILVA RODRIGUES CHAVES": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARCIA REGINA OLIVEIRA DA ROCHA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO ALVES PEREIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO DIAS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARILONSIO DE SOUSA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ALEXANDRA STEPHANIE ROMANO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"KARLLOS GABRIEL DOS SANTOS PEREIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"GEOVANA DA SILVA PALMEIRA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"THAINA THAIS FERREIRA DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"CARLOS MAGNO CORREA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EXPEDITO CEZAR DE CARVALHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO ARAUJO PASSOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"VANESSA LIMA MARTINS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"M D O RODRIGUES LTDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO BURLAMAQUI DA SILVA": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"ITALIANO TINTAS LTDA": {
+"n": 1,
+"bucket": "Aguardando liberação do pedido",
+"fat": false
+},
+"EDIVALDO VILAR DA SILVA": {
+"n": 1,
+"bucket": "Aguardando liberação do pedido",
+"fat": false
+},
+"MAIRA MARQUES CAVALCANTE": {
+"n": 2,
+"bucket": "Aguardando Pagamento",
+"fat": false
+},
+"ELVIRA ROCHA SILVA": {
+"n": 2,
+"bucket": "Aguardando Pagamento",
+"fat": false
+},
+"LAERCIO DE CARVALHO LIMA": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"MARIA DE JESUS ARAUJO ROQUE": {
+"n": 2,
+"bucket": "Aguardando Pagamento",
+"fat": false
+},
+"MIGUEL ANGELO SANTOS FONTELES": {
+"n": 2,
+"bucket": "Aguardando Pagamento",
+"fat": false
+},
+"ELIANE MARIA CARDOSO ARAGAO CUTRIM": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"ELAINE AGUIAR PRADO": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"FRANCISCO DE BORJA ABREU": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"RODRIGO FERREIRA DOS SANTOS VILA VERDE": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"ANTONIO JOSE VIEIRA DE ANDRADE": {
+"n": 1,
+"bucket": "Aguardando liberação do pedido",
+"fat": false
+},
+"ELIZANGELA MARIA DE OLIVEIRA": {
+"n": 2,
+"bucket": "Aguardando Pagamento",
+"fat": false
+},
+"GILIARDE DA SILVA DE OLIVEIRA": {
+"n": 3,
+"bucket": "Aguardando faturamento",
+"fat": true
+},
+"ESTER ROSA LEITE REIS DE SOUSA BRITO": {
+"n": 3,
+"bucket": "Aguardando faturamento",
+"fat": true
+},
+"LUCAS ALVES SANTOS": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"CRISTIANO MARQUES DE ALMEIDA": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"ANTONIO RAIMUNDO SILVA DE OLIVEIRA": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"EDINA DE ARAUJO CARVALHO": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"HAYALA SVELTHANA BEZERRA DA SILVA": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"JUCILENE DE ALENCAR LINS": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"JULIANA CARDOSO DE OLIVEIRA": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"DARA COSTA MACHADO": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"LORRANE PINTO DE MESQUITA": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"ROBERTO LUIZ DE OLIVEIRA FERREIRA": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"PATRICK TRANJAN": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"FRANCISCO DE ASSIS CONCEICAO": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"FRANCISCO BASTOS DA SILVA": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"BRUNO GUILHERME TOME MAIMONE": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"GRUPO SINTESE EDUCACIONAL S S": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"FRANCISCO BRUNO DA PAZ OLIVEIRA": {
+"n": 4,
+"bucket": "Em rota de entrega",
+"fat": false
+},
+"WESLLEY PEREIRA DOS SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"RODRIGO ROCHA PINHEIRO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"IGNA DA ROCHA MOTA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"FRANCISCO ANTONIO FERREIRA DA SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JOSE ABREU ARAUJO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"L ALMEIDA SANTOS": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"THIAGO PAIXAO SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JORGE DE ARAUJO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"EDSON RICARDO GOMES DO NASCIMENTO PIMENTA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"MARIA DAS DORES SILVA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO MANUEL MARQUES FONSECA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"JUAN ROBERTO DOS SANTOS BRITO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"SORVETES GELATTS INDUSTRIA E COMERCIO LTDA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"RAIMUNDO GENIVAL ALVES DE MOURA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ERDINAN FERNANDES DE OLIVEIRA FILHO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"PATRICK DE SOUSA NASCIMENTO": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"VALDIRENE DA SILVA LIMA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+},
+"ANTONIO MARCOS DA SILVA SOUZA": {
+"n": 5,
+"bucket": "Concluído",
+"fat": false
+}
+}
+}
+}
+}
