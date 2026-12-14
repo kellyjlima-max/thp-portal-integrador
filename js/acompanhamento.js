@@ -50,7 +50,7 @@ function nfsPedido(p) {
   return out.sort((a, b) => String(a.emissao || '').localeCompare(String(b.emissao || '')));
 }
 // Previsão de entrega: NF mais recente que leva o material (não a nota de venda) + DIAS_ENTREGA corridos
-const DIAS_ENTREGA = 12;
+const DIAS_ENTREGA = 30;  // Kelly 14/12/2026: 12 dias dava "Entregue" para pedido ainda em rota
 function previsaoEntrega(p) {
   const d = nfsPedido(p).filter(f => f.tipo !== 'venda' && f.emissao).map(f => String(f.emissao).slice(0, 10)).sort().pop();
   if (!d) return null;
@@ -79,7 +79,7 @@ function passoPedido(p) {  // índice do último passo concluído (0..5) e se fo
   if (soVenda) n = Math.max(n, 2);
   if (pagoPedido(p) || p.liberacaoFinanceira) n = 3;  // comprovante de pagamento recebido por e-mail (ou já liberado no crédito)
   if (!soVenda && (nfs.length || ovs.some(o => o.status === 'faturado' || o.status === 'parcial'))) n = 4;
-  // Entregue = ~12 dias corridos depois da NF que leva o material (o CRM põe o negócio em "Entregue" já no
+  // Entregue = ~30 dias corridos depois da NF que leva o material (o CRM põe o negócio em "Entregue" já no
   // faturamento). Sem data de NF, vale a etapa do CRM.
   const pe = previsaoEntrega(p);
   if (pe ? n >= 4 && pe <= new Date().toLocaleDateString('sv-SE') : !soVenda && /entregue/i.test(p.etapa || '')) n = 5;
