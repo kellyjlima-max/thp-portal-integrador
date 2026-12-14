@@ -170,6 +170,7 @@ function ligarBotoesPedido(raiz) {
   raiz.querySelectorAll('.pd-cc[data-tag]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirCartaCorrecao(b.dataset.tag, b.dataset.cliente); });
   raiz.querySelectorAll('[data-avaria]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirAvaria(b.dataset); });
   raiz.querySelectorAll('[data-nf]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirNfManual(b.dataset); });
+  raiz.querySelectorAll('[data-entregue]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirEntregue(b.dataset); });
   raiz.querySelectorAll('.pd-acao[data-situacao]').forEach(b => b.onclick = async (e) => {
     e.stopPropagation();
     const cancelar = b.dataset.situacao === 'cancelar', p = PEDIDOS.find(x => String(x.id) === b.dataset.id);
@@ -277,8 +278,9 @@ function cardPedido(p, naGaveta) {
   const nfHtml = nfs.map(f => `<div class="pd-nf">${ICP.nota}<span><b>${TIPO_NF[f.tipo] || 'NF'}${f.nf ? ' ' + esc(f.nf) : ' emitida'}</b> · ${fData(f.emissao)}${f.valor ? ' · ' + fMoeda(f.valor) : ''}${f.ov ? ` · OV ${esc(f.ov)}` : ''}${f.remessaOv ? ` · remessa na OV ${esc(f.remessaOv)}` : ''}${f.transportadora ? ` · ${esc(f.transportadora)}` : ''}</span></div>`).join('');
   const ovAtiva = linhasOv.filter(o => !ehCanc(o)).map(o => o.ov);
   const temNf = nfs.length > 0 || n >= 4;
-  const acoesThp = PD_CFG.podeCancelar && (canc || n < 4 || !temNf) ? `<div class="pd-alt pd-thp">
+  const acoesThp = PD_CFG.podeCancelar && (canc || n < 5 || !temNf) ? `<div class="pd-alt pd-thp">
       ${canc || temNf ? '' : `<button class="pd-alterar" type="button" data-nf="${p.id}" data-ov="${esc(ovAtiva[0] || '')}" data-cod="${esc(p.codigoCliente || '')}" data-valor="${esc(p.valor == null ? '' : String(p.valor))}" title="Para pedidos que não aparecem no Easy da THP (ex.: implantados pela AV Tech)">${ICP.nota}Informar nota fiscal</button>`}
+      ${canc || n >= 5 ? '' : `<button class="pd-alterar" type="button" data-entregue="${p.id}" data-cliente="${esc(p.cliente || '')}" title="Para pedidos já entregues sem NF ou e-mail de recebimento registrado">${ICP.ok}Marcar como entregue</button>`}
       ${canc ? `<button class="pd-acao" data-situacao="reabrir" data-id="${p.id}" type="button" title="Volta para Pedido Ganho">${ICP.reabrir}Reabrir pedido</button>`
              : n >= 4 ? '<span></span>' : `<button class="pd-acao perigo" data-situacao="cancelar" data-id="${p.id}" type="button" title="Move para Cancelados (perdido no CRM); pede justificativa">${ICP.x}Cancelar pedido</button>`}
     </div>` : '';
@@ -297,7 +299,7 @@ function cardPedido(p, naGaveta) {
         <div class="pd-etapa ${canc ? 'canc' : n >= 5 ? 'fim' : ''}">${etapa}</div>
         <div class="pd-tl ${canc ? 'canc' : ''}">${tl}</div>
         ${soNfVenda && !canc ? `<div class="pd-info">${ICP.nota}Só a NF de venda foi emitida; a NF de remessa (que leva o material) sai depois do pagamento.</div>` : ''}
-        ${p.recebidoEm && !canc ? `<div class="pd-info ok">${ICP.ok}Recebimento confirmado pelo integrador em ${fData(p.recebidoEm)}</div>` : ''}
+        ${p.recebidoEm && !canc ? `<div class="pd-info ok">${ICP.ok}${p.entregaThp ? 'Entrega confirmada pela THP' : 'Recebimento confirmado pelo integrador'} em ${fData(p.recebidoEm)}</div>` : ''}
         ${pagoPedido(p) ? `<div class="pd-info ok">${ICP.cartao}Comprovante de pagamento recebido${p.pagamentoEm ? ' em ' + fData(p.pagamentoEm) : ''}</div>` : ''}
         ${!canc && n === 3 && prev && prev.slice(0, 10) >= new Date().toLocaleDateString('sv-SE') ? `<div class="pd-info">${ICP.relogio}Previsão de faturamento: <b>${fData(prev)}</b></div>` : ''}
         ${naGaveta && p.titulo ? `<div class="pd-info">${esc(p.titulo)}</div>` : ''}
@@ -433,6 +435,21 @@ function pedirNfManual(d) {
       if (!nf) { $('mdErro').textContent = 'Informe o número da NF.'; return false; }
       if (!em) { $('mdErro').textContent = 'Informe a data de emissão.'; return false; }
       await api(`/api/pedidos/${d.nf}/nf`, { method: 'POST', body: JSON.stringify({ nf, emissao: em, ov: $('mdNfOv').value.trim(), valor: $('mdNfValor').value.trim(), codigoCliente: d.cod || '' }) });
+      PEDIDOS = null; renderPedidos();
+    },
+  });
+}
+
+function pedirEntregue(d) {
+  const hoje = new Date().toLocaleDateString('sv-SE');
+  abrirModal({
+    titulo: 'Marcar como entregue', ok: 'Confirmar entrega',
+    html: `<p class="nota">Confirma que o material do pedido <b>${esc(d.cliente || '#' + d.entregue)}</b> já foi entregue. O pedido passa para <b>Entregue</b> no acompanhamento e na performance.</p>
+      <div class="md-grid"><label class="md-l2">Data da entrega *<input class="inp" id="mdEntData" type="date" max="${hoje}" value="${hoje}"></label></div>`,
+    aoConfirmar: async () => {
+      const data = $('mdEntData').value;
+      if (!data) { $('mdErro').textContent = 'Informe a data da entrega.'; return false; }
+      await api(`/api/pedidos/${d.entregue}/entregue`, { method: 'POST', body: JSON.stringify({ data }) });
       PEDIDOS = null; renderPedidos();
     },
   });
