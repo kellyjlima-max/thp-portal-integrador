@@ -117,7 +117,8 @@ async function abrirLeads() {
   try {
     const nome = COMO_ID ? ((ME.simulacoes || []).find(s => String(s.crmId) === String(COMO_ID)) || {}).nome || '' : '';
     const d = await api('/api/leads_token' + (COMO_ID ? `?como=${encodeURIComponent(COMO_ID)}&nome=${encodeURIComponent(nome)}` : ''));
-    f.src = d.url; f.hidden = false; nota.hidden = true; LEADS_DE = quem;
+    // parâmetro novo a cada troca: se só o "#t=" mudasse, o navegador não recarregaria a página e ficaria o integrador anterior
+    f.src = d.url.replace('#', (d.url.split('#')[0].includes('?') ? '&' : '?') + 'v=' + Date.now() + '#'); f.hidden = false; nota.hidden = true; LEADS_DE = quem;
   } catch (e) { if (e.message !== 'login') nota.textContent = e.message; }
 }
 
