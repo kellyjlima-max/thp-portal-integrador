@@ -113,6 +113,14 @@ async function abrirLeads() {
   const quem = COMO_ID || 'eu';
   if (LEADS_DE === quem) return;
   const f = $('ldFrame'), nota = $('ldNota');
+  if (ME.thp && !COMO_ID) {  // equipe THP: aqui são os leads de um integrador; a base completa fica no weg-leads
+    f.hidden = true; nota.hidden = false; LEADS_DE = null;
+    nota.innerHTML = `Esta aba mostra os leads repassados a <b>um integrador</b>: escolha o integrador em <b>Ver como</b> (no alto da página).<br>
+      Para a base completa da THP (Potencial BESS, outorgas, GD), abra o weg-leads com a mesma conta Microsoft:
+      <a class="lnk" href="https://weg-leads.onrender.com/bess" target="_blank" rel="noopener">Potencial BESS</a> ·
+      <a class="lnk" href="https://weg-leads.onrender.com/outorgas" target="_blank" rel="noopener">Outorgas</a>`;
+    return;
+  }
   f.hidden = true; nota.hidden = false; nota.textContent = 'Carregando seus leads… (na primeira entrada do dia pode levar até 1 minuto)';
   try {
     const nome = COMO_ID ? ((ME.simulacoes || []).find(s => String(s.crmId) === String(COMO_ID)) || {}).nome || '' : '';
