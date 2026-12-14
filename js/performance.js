@@ -10,8 +10,14 @@ async function abrirPerformance() {
   if (PF && pfDe === quem) return renderPerformance();
   pfDe = quem; PF = null;
   $('pfConteudo').innerHTML = '<div class="vazio">Carregando…</div>';
-  try { PF = await api('/api/performance' + (quem ? '?como=' + encodeURIComponent(quem) : '')); }
+  const q = quem ? '?como=' + encodeURIComponent(quem) : '';
+  // situação de cada pedido igual à do Acompanhamento (o CRM marca "Entregue" já no faturamento)
+  const acomp = api('/api/pedidos' + q).then(d => d.pedidos || []).catch(() => []);
+  try { PF = await api('/api/performance' + q); }
   catch (e) { if (e.message !== 'login') $('pfConteudo').innerHTML = `<div class="vazio">${esc(e.message)}</div>`; return; }
+  const nomes = Object.fromEntries(BUCKETS);
+  PF.situacao = {};
+  (await acomp).forEach(p => { const id = String(p.tag || '').replace('#', ''); if (id) PF.situacao[id] = nomes[grupoPedido(p)]; });
   renderPerformance();
 }
 
@@ -81,7 +87,7 @@ function renderPerformance() {
   const faixa = p => p.tipo === 'bess' ? 'BESS' : !p.kwp ? 'Solar (sem kWp no título)' : p.kwp <= 10 ? 'Solar até 10 kWp' : p.kwp <= 50 ? 'Solar 10 a 50 kWp' : 'Solar acima de 50 kWp';
   const hbar = (titulo, linhas) => { const max = Math.max(1, ...linhas.map(([, x]) => pfMetrica === 'qtd' ? x.n : x.v));
     return `<div class="card pf-card"><h2>${titulo}</h2>${linhas.length ? linhas.map(([k, x]) => `<div class="pf-hb"><span>${esc(k)}</span><div><i style="width:${Math.max(2, (pfMetrica === 'qtd' ? x.n : x.v) / max * 100)}%"></i></div><b>${pfMetrica === 'qtd' ? pfNum(x.n) : pfCurta(x.v)}</b></div>`).join('') : '<p class="nota">Sem pedidos no período.</p>'}</div>`; };
-  const etapa = p => /entreg/i.test(p.etapa) ? 'Entregue' : /rota/i.test(p.etapa) ? 'Em rota de entrega' : p.faturado ? 'Faturado' : /coloc/i.test(p.etapa) ? 'Pedido colocado' : /ganho/i.test(p.etapa) ? 'Pedido ganho' : (p.etapa || 'Outros');
+  const etapa = p => PF.situacao[p.id] || (/entreg|rota/i.test(p.etapa) || p.faturado ? 'Faturado' : /coloc/i.test(p.etapa) ? 'Pedido colocado' : /ganho/i.test(p.etapa) ? 'Pedido ganho' : (p.etapa || 'Outros'));
   // tabela mês a mês
   const mesesTab = MESES.map((m, i) => ({ m, i, a: pfFiltra(PF.pedidos).filter(p => p.data.slice(0, 7) === `${A}-${String(i + 1).padStart(2, '0')}`), b: pfFiltra(PF.pedidos).filter(p => p.data.slice(0, 7) === `${B}-${String(i + 1).padStart(2, '0')}`) }))
     .filter(x => x.i <= mesAtual || x.b.length);
@@ -149,7 +155,7 @@ const pfLegenda = (A, B) => `<div class="pf-leg"><span><i class="pf-a"></i>${A}<
 
 function pfExportar(lista, A) {
   const cab = ['Data', 'Pedido', 'Cliente', 'Integrador', 'Tipo', 'kWp', 'Etapa', 'Faturado', 'Valor'];
-  const lin = lista.map(p => [fData(p.data), '#' + p.id, p.cliente, p.integrador, p.tipo === 'bess' ? 'BESS' : 'Solar', p.kwp ? pfNum(p.kwp, 2) : '', p.etapa, p.faturado ? 'Sim' : 'Não', pfNum(p.valor, 2)]);
+  const lin = lista.map(p => [fData(p.data), '#' + p.id, p.cliente, p.integrador, p.tipo === 'bess' ? 'BESS' : 'Solar', p.kwp ? pfNum(p.kwp, 2) : '', PF.situacao[p.id] || p.etapa, p.faturado ? 'Sim' : 'Não', pfNum(p.valor, 2)]);
   const csv = '﻿' + [cab, ...lin].map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = `performance-${A}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
