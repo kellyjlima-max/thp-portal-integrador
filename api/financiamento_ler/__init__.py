@@ -18,7 +18,9 @@ Extraia, sem inventar nada:
   nº do contrato/cédula, CNPJ do banco, "pagamento por conta e ordem"…). Copie exatamente como está na carta, sem resumir.
   Se a carta não trouxer um texto explícito para a NF, monte-o só com os dados que estão na carta (banco, CNPJ, nº do
   contrato/operação, beneficiário) em uma frase objetiva.
-Responda APENAS com JSON: {"banco": "...", "texto": "..."} (use "" no que não existir na carta)."""
+- "cep": o CEP do endereço do cliente/imóvel que consta na carta (só os 8 dígitos);
+- "endereco": esse endereço como está na carta (rua, número, bairro, cidade - UF).
+Responda APENAS com JSON: {"banco": "...", "texto": "...", "cep": "...", "endereco": "..."} (use "" no que não existir na carta)."""
 
 
 @tratar
@@ -60,4 +62,6 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
         out = json.loads(m.group(0)) if m else {}
     except ValueError:
         out = {}
-    return resposta({"banco": str(out.get("banco") or "").strip()[:200], "texto": str(out.get("texto") or "").strip()[:1500]})
+    cep = re.sub(r"\D", "", str(out.get("cep") or ""))
+    return resposta({"banco": str(out.get("banco") or "").strip()[:200], "texto": str(out.get("texto") or "").strip()[:1500],
+                     "cep": cep if len(cep) == 8 else "", "endereco": str(out.get("endereco") or "").strip()[:300]})

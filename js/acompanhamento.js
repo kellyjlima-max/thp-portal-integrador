@@ -328,6 +328,9 @@ function cardPedido(p, naGaveta) {
         <div class="pd-tl ${canc ? 'canc' : ''}">${tl}</div>
         ${soNfVenda && !canc ? `<div class="pd-info">${ICP.nota}Só a NF de venda foi emitida; a NF de remessa (que leva o material) sai depois do pagamento.</div>` : ''}
         ${passoPedido(p).doPlanner ? `<div class="pd-info">${ICP.ok}Etapa conforme o Planner da THP: ${esc(p.planner.bucket)}</div>` : ''}
+        ${p.correcaoEndereco && !canc ? `<div class="pd-info${p.correcaoEndereco.solicitadaEm ? ' ok' : ''}">${ICP.nota}${p.correcaoEndereco.solicitadaEm
+          ? `Carta de correção do endereço (financiamento) solicitada em ${fData(p.correcaoEndereco.solicitadaEm)}`
+          : `Financiamento: após o faturamento, a THP solicita carta de correção da NF para o endereço da carta do banco (CEP ${esc(p.correcaoEndereco.cep)})`}</div>` : ''}
         ${p.outroRep ? `<div class="pd-info">${ICP.nota}Implantado por ${esc(p.outroRep)} (região fora da THP): a NF chega pelo e-mail do representante</div>` : ''}
         ${p.recebidoEm && !canc ? `<div class="pd-info ok">${ICP.ok}${p.entregaThp ? 'Entrega confirmada pela THP' : 'Recebimento confirmado pelo integrador'} em ${fData(p.recebidoEm)}</div>` : ''}
         ${pagoPedido(p) ? `<div class="pd-info ok">${ICP.cartao}Comprovante de pagamento recebido${p.pagamentoEm ? ' em ' + fData(p.pagamentoEm) : ''}</div>` : ''}

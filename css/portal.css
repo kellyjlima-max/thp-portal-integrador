@@ -807,3 +807,4 @@ a.pd-alterar { text-decoration:none; }
 .cep-op { font:inherit; font-size:var(--fs-xs); padding:4px 10px; border:1px solid var(--borda, #d5d9e0); border-radius:999px; background:#fff; cursor:pointer; text-align:left; }
 .cep-op:hover { border-color:var(--azul, #0b5cad); }
 .grid > .cep-sug { grid-column:1 / -1; }
+.fin-cc { color:var(--amarelo); background:#fff8e6; border-radius:8px; padding:8px 10px; }

@@ -200,7 +200,9 @@ function montarFormulario() {
   descontoPadrao();
   $('pFrete').onchange = calcular; $('pCond').onchange = () => { condNota(); calcular(); };
   $('cEntrega').addEventListener('change', entregaUi);
-  $('finCarta').onchange = lerCartaFin; ['finBanco', 'finTexto'].forEach(id => $(id).addEventListener('input', salvarRascunho));
+  $('finCarta').onchange = lerCartaFin; ['finBanco', 'finTexto', 'finEnd'].forEach(id => $(id).addEventListener('input', salvarRascunho));
+  $('finCep').addEventListener('input', () => { const d = digitos($('finCep').value); if (d.length === 8) $('finCep').value = fCep(d); finCcUi(); salvarRascunho(); });
+  $('cCep').addEventListener('input', finCcUi); $('pCond').addEventListener('change', finCcUi);
   $('bAddExtra').onclick = addExtra;
   $('xBusca').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addExtra(); } };
   $('bRestaurar').onclick = () => { st.ajustes = {}; calcular(); };
@@ -433,6 +435,18 @@ function condNota() {
   $('pNota').textContent = c ? `Pagamento em cartão tem custo financeiro de ${fmt(c.custo * 100, 2)}% na WEG — a THP confirma o valor final antes de implantar.`
     : pf ? 'Pessoa física: à vista (depósito ou boleto) ou financiamento bancário.' : '';
 }
+// Financiamento: se o CEP da carta do banco não é o do cadastro (CEP da carta inexistente nos Correios etc.),
+// depois do faturamento a THP sempre pede carta de correção do endereço da NF para o endereço da carta
+const finCorrecao = () => {
+  if ($('pCond').value !== 'V0SL') return null;
+  const cc = digitos($('finCep').value), cad = digitos($('cCep').value);
+  return cc.length === 8 && cad.length === 8 && cc !== cad ? { cep: fCep(cc), endereco: $('finEnd').value.trim() } : null;
+};
+function finCcUi() {
+  const x = finCorrecao();
+  $('finCc').hidden = !x;
+  if (x) $('finCc').innerHTML = `⚠ O CEP da carta do banco (<b>${esc(x.cep)}</b>) é diferente do CEP do cadastro (<b>${esc(fCep($('cCep').value))}</b>). O pedido é implantado com o CEP do cadastro e, <b>depois do faturamento, a THP solicita carta de correção da NF</b> para o endereço da carta. Confira o endereço da carta acima.`;
+}
 // Carta de autorização do banco → texto das observações da NF (lido no servidor; o integrador confere)
 async function lerCartaFin() {
   const f = $('finCarta').files[0];
@@ -443,6 +457,9 @@ async function lerCartaFin() {
     const r = await api('/api/financiamento_ler', { method: 'POST', body: JSON.stringify({ nome: f.name, tipo: f.type, base64: await lerBase64(f) }) });
     if (r.banco && !$('finBanco').value.trim()) $('finBanco').value = r.banco;
     if (r.texto) { $('finTexto').value = r.texto; $('finTexto').classList.remove('erro'); }
+    if (r.cep) $('finCep').value = fCep(r.cep);
+    if (r.endereco) $('finEnd').value = r.endereco;
+    finCcUi();
     $('finNota').textContent = r.texto ? 'Texto preenchido a partir da carta — confira com a carta antes de enviar.'
       : 'Não encontrei o texto na carta. Digite o texto ou envie assim mesmo: a carta vai anexa e a THP transcreve.';
   } catch (e) {
@@ -934,7 +951,9 @@ function pedidoParaThp(c) {
     numero: numeroPedido(), sistema: st.sistema, descricao: descricaoSistema(), kwp: Math.round(kit.kwp * 100) / 100, modulos: cfg.qtdModulos,
     lista: CAT.lista, frete: ULTIMO.fr.nome, condicao: $('pCond').selectedOptions[0].textContent, desconto: ULTIMO.desc.rotulo,
     negociacaoEspecial: ULTIMO.desc.esp && ULTIMO.desc.extra ? `${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}` : null,
-    financiamento: $('pCond').value === 'V0SL' ? { banco: $('finBanco').value.trim(), textoNf: $('finTexto').value.trim(), carta: $('finCarta').files[0]?.name || null } : undefined,
+    financiamento: $('pCond').value === 'V0SL' ? { banco: $('finBanco').value.trim(), textoNf: $('finTexto').value.trim(), carta: $('finCarta').files[0]?.name || null,
+      cepCarta: digitos($('finCep').value).length === 8 ? fCep($('finCep').value) : undefined, enderecoCarta: $('finEnd').value.trim() || undefined,
+      correcaoEndereco: !!finCorrecao() } : undefined,
     total: ULTIMO.totalFinal, totalBruto: Math.round(preco.total * 100) / 100, verba: ULTIMO.verba, obs: $('pObs').value.trim(), justificativa: ALT_OV ? ALT_JUST.trim() : undefined, estrutura: $('eTipo').selectedOptions[0]?.textContent || '',
     layoutSolo: $('eTipo').value === 'solo' ? (() => { const l = soloLayout(); return [...l.arr.map(x => `${x.mesas} mesa(s) × ${x.mod} módulos por mesa = ${x.mesas * x.mod} módulos`), ...(l.obs ? ['Obs.: ' + l.obs] : [])]; })() : undefined,
     cliente: { ...c, cnpj: c.pf ? undefined : fDoc(c.cnpj), cpf: c.pf ? fDoc(c.cpf, true) : undefined, cep: fCep(c.cep), telefone: fTel(c.telefone) },
@@ -1102,6 +1121,8 @@ function folhaBess(c, reg) {
   if ($('pCond').value === 'V0SL') {
     if ($('finBanco').value.trim()) dados.push(['Agente financeiro', $('finBanco').value.trim()]);
     dados.push(['Observações da NF (financiamento)', $('finTexto').value.trim() || `Conforme carta de autorização do banco anexa (${$('finCarta').files[0]?.name || ''}) — a THP transcreve o texto.`]);
+    const fc = finCorrecao();
+    if (fc) dados.push(['Carta de correção após o faturamento', `Endereço da carta do banco: ${fc.endereco || '–'} · CEP ${fc.cep} (diferente do CEP do cadastro ${fCep(c.cep)}) — a THP solicita a carta de correção da NF depois do faturamento.`]);
   }
   if (c.outroLocal) dados.push(['Local da instalação', `${c.cidadeInst} - ${c.ufInst}`]);
   if (ALT_OV && ALT_JUST.trim()) dados.push(['Justificativa da alteração', ALT_JUST.trim()]);
@@ -1260,6 +1281,7 @@ async function abrirEmail() {
     ...(ULTIMO.desc.esp && ULTIMO.desc.extra ? [`Negociação especial: ${fmt(ULTIMO.desc.extra, 1)}% — ${ULTIMO.desc.just}`] : []),
     `Pagamento: ${$('pCond').selectedOptions[0].textContent}`,
     ...($('pCond').value === 'V0SL' ? [`Observações da NF (financiamento): ${$('finTexto').value.trim() || 'conforme carta do banco anexa'}`] : []),
+    ...(finCorrecao() ? [`Carta de correção após o faturamento: endereço da carta do banco ${finCorrecao().endereco || ''} · CEP ${finCorrecao().cep}`] : []),
     `Frete: ${ULTIMO.fr.nome}`, '',
     '(Anexar o PDF da folha do pedido antes de enviar.)', '', `Integrador: ${ME.integrador || ME.nome}`,
   ].join('\n');
@@ -1274,7 +1296,7 @@ function estadoRascunho() {
       campos, tipoCli: document.querySelector('input[name=tipoCli]:checked').value, st,
       modulo: $('sModulo').value, qtd: $('sQtd').value, micro: $('sMicro').value, sb: $('sStringBox').checked, ga: $('sGarantia').checked,
       est: ['eTipo', 'eFixacao', 'eRegiao', 'ePerfil', 'eFileiras', 'eVagas'].map(id => $(id).value),
-      frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value, fin: [$('finBanco').value, $('finTexto').value],
+      frete: $('pFrete').value, cond: $('pCond').value, obs: $('pObs').value, fin: [$('finBanco').value, $('finTexto').value, $('finCep').value, $('finEnd').value],
       desc: [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value], verba: [$('vUsar').checked, $('vValor').value],
       soloObs: $('soObs').value, lista: CAT.id,
       tipoPed: TIPO, bess: ['bProposta', 'bCotacao', 'bValor', 'bOC', 'bCond', 'bResp', 'bObs'].map(id => $(id).value),
@@ -1308,7 +1330,7 @@ function restaurarRascunho(obj) {
   condicoes();
   if (CAT.frete.some(f => f.nome === r.frete) || r.frete === FRETE_CD_PE_NOME) $('pFrete').value = r.frete;
   if (r.cond) $('pCond').value = r.cond;
-  [$('finBanco').value, $('finTexto').value] = r.fin || ['', '']; condNota();
+  [$('finBanco').value, $('finTexto').value, $('finCep').value, $('finEnd').value] = [...(r.fin || []), '', '', '', ''].slice(0, 4); condNota(); finCcUi();
   $('pObs').value = r.obs || '';
   $('soObs').value = r.soloObs || '';
   if (r.desc) { [$('dDesc').value, $('dEsp').checked, $('dEspPct').value, $('dEspJust').value] = r.desc; descontoUi(); }

@@ -209,6 +209,9 @@
             <div class="grid">
               <label class="c2">Agente financeiro (banco)<input class="inp" id="finBanco" placeholder="ex.: Banco do Nordeste do Brasil S.A."></label>
               <label class="c2">Carta de autorização do banco (PDF ou imagem)<input class="inp" type="file" id="finCarta" accept=".pdf,application/pdf,image/png,image/jpeg"></label>
+              <label>CEP que consta na carta<input class="inp" id="finCep" inputmode="numeric" placeholder="00000-000" maxlength="9"></label>
+              <label class="c2">Endereço que consta na carta<input class="inp" id="finEnd" placeholder="rua, número, bairro, cidade - UF"></label>
+              <p class="nota linha-cheia fin-cc" id="finCc" hidden></p>
               <label class="c4">Texto de autorização para as observações da NF *<textarea class="inp" id="finTexto" rows="4" placeholder="ex.: Mercadoria alienada fiduciariamente ao Banco X S.A., CNPJ 00.000.000/0001-00, conforme contrato nº ..."></textarea></label>
             </div>
             <p class="nota" id="finNota"></p>
