@@ -12,6 +12,22 @@ function valorPelasOvs(p) {
 }
 let PEDIDOS = null, PD_CFG = { ativo: false }, pdComo = '', filtroPd = '', pdVisao = 'quadro', pdDe = '', pdAte = '', pdOrdem = 'recente';
 const dataPd = p => String(p.criadoEm || '').slice(0, 10);  // data do pedido (AAAA-MM-DD)
+// Pedido implantado por outro representante (região fora da THP): a NF não vem no Easy da THP, só pelo e-mail dele
+const REP_EMAILS = { 'AV Tech': ['ludmila@avtechrep.com.br', 'vendas3@avtechrep.com.br', 'comercial2@avtechrep.com.br', 'vendas@avtechrep.com.br', 'comercial@avtechrep.com.br'],
+  ErnaniFF: ['vendas@ernaniff.com.br', 'ernani@ernaniff.com.br'], Carboni: ['eduardo@carbonirepresentacoes.net'] };
+const DIAS_NF_REP = 10;  // sem NF há mais de N dias desde o pedido → pendente
+function nfPendenteRep(p) {
+  if (!p.outroRep) return false;
+  const { n, canc } = passoPedido(p);
+  return !canc && n < 4 && !p.recebidoEm && dataPd(p) && dataPd(p) <= diasAtras(DIAS_NF_REP);
+}
+function linkPedirNf(p) {
+  const para = (p.repEmails && p.repEmails.length ? p.repEmails : REP_EMAILS[p.outroRep] || []).join(';');
+  const ovs = [...(p.ovs || []).map(o => o.ov), ...(p.ovsEmail || []).filter(o => !o.cancelada).map(o => o.ov)].filter((v, i, a) => v && a.indexOf(v) === i);
+  const corpo = `Bom dia,\n\nManda pra nós a NF deste pedido, por gentileza?\n\n${ovs.length ? `OV Solar: ${ovs.join(' / ')}\n` : ''}Cliente: ${p.codigoCliente ? p.codigoCliente + ' – ' : ''}${p.cliente || ''}\n\nObrigada,`;
+  return `mailto:${para}?cc=${encodeURIComponent('bcc@thprep.com.br;thiagopereira@thprep.com.br;vendas1@thprep.com.br')}`
+    + `&subject=${encodeURIComponent(`NF do pedido - ${p.cliente || ''} [${p.tag}]`)}&body=${encodeURIComponent(corpo)}`;
+}
 const diasAtras = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('sv-SE'); };  // AAAA-MM-DD no fuso local
 const fMoeda = v => v == null ? '–' : 'R$ ' + fmt(v, 2);
 // Ícones outline (mesmo traço do menu lateral) para o quadro e a gaveta de detalhes
@@ -137,7 +153,14 @@ async function renderPedidos() {
     : pdVisao === 'quadro'
       ? `<div class="pd-scroll-top" id="pdScrollTop"><div></div></div><div class="pd-quadro" id="pdQuadro">${grupos.map(g => `<div class="pd-col" style="--cor:${COR_BUCKET[g.k]}"><div class="pd-col-h"><i class="pd-dot" style="background:var(--cor)"></i><b>${esc(g.nome)}</b><span class="pd-cont">${g.ps.length}</span><small>Total: ${somaG(g.ps)}</small></div>${g.ps.map(cardMini).join('') || '<div class="pd-col-vazio">—</div>'}</div>`).join('')}</div>`
       : grupos.map(g => `<div class="pd-sec" style="--cor:${COR_BUCKET[g.k]}"><b>${esc(g.nome)}</b> <span>${g.ps.length} · ${somaG(g.ps)}</span></div>${g.ps.map(cardPedido).join('')}`).join('');
-  $('pedidos').innerHTML = barra + corpo;
+  // THP: pedidos de outro representante ainda sem NF (não vêm no Easy da THP) — pedir a nota a ele
+  const pend = PD_CFG.podeCancelar ? PEDIDOS.filter(nfPendenteRep).sort((a, b) => dataPd(a).localeCompare(dataPd(b))) : [];
+  const aviso = pend.length ? `<details class="card pd-pend"><summary>${ICP.alerta}<b>NF pendente com outro representante</b><span class="pd-cont">${pend.length}</span>
+      <small>Pedidos implantados por AV Tech, ErnaniFF ou Carboni sem NF há mais de ${DIAS_NF_REP} dias — a nota só chega se o representante mandar.</small></summary>
+      <div class="tabela-wrap"><table class="pd-pend-tab"><tbody>${pend.map(p => `<tr><td>${esc(p.tag)}</td><td>${esc(p.cliente || '')}</td><td>${esc(p.outroRep)}</td><td>desde ${fData(dataPd(p))}</td>
+        <td class="acoes"><a class="lnk" href="${esc(linkPedirNf(p))}">${ICP.nota}Pedir NF</a><button class="lnk" type="button" data-abrir="${esc(p.tag)}">Abrir</button></td></tr>`).join('')}</tbody></table></div></details>` : '';
+  $('pedidos').innerHTML = barra + aviso + corpo;
+  $('pedidos').querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => abrirDetalhe(b.dataset.abrir));
   // barra de rolagem horizontal também em cima do quadro, sincronizada com a de baixo
   const qd = $('pdQuadro'), st = $('pdScrollTop');
   if (qd && st) {
@@ -280,6 +303,7 @@ function cardPedido(p, naGaveta) {
   const temNf = nfs.length > 0 || n >= 4;
   const acoesThp = PD_CFG.podeCancelar && (canc || n < 5 || !temNf) ? `<div class="pd-alt pd-thp">
       ${canc || temNf ? '' : `<button class="pd-alterar" type="button" data-nf="${p.id}" data-ov="${esc(ovAtiva[0] || '')}" data-cod="${esc(p.codigoCliente || '')}" data-valor="${esc(p.valor == null ? '' : String(p.valor))}" title="Para pedidos que não aparecem no Easy da THP (ex.: implantados pela AV Tech)">${ICP.nota}Informar nota fiscal</button>`}
+      ${p.outroRep && !canc && !temNf ? `<a class="pd-alterar" href="${esc(linkPedirNf(p))}" title="Abre um e-mail ao representante pedindo a NF">${ICP.nota}Pedir NF ao representante</a>` : ''}
       ${canc || n >= 5 ? '' : `<button class="pd-alterar" type="button" data-entregue="${p.id}" data-cliente="${esc(p.cliente || '')}" title="Para pedidos já entregues sem NF ou e-mail de recebimento registrado">${ICP.ok}Marcar como entregue</button>`}
       ${canc ? `<button class="pd-acao" data-situacao="reabrir" data-id="${p.id}" type="button" title="Volta para Pedido Ganho">${ICP.reabrir}Reabrir pedido</button>`
              : n >= 4 ? '<span></span>' : `<button class="pd-acao perigo" data-situacao="cancelar" data-id="${p.id}" type="button" title="Move para Cancelados (perdido no CRM); pede justificativa">${ICP.x}Cancelar pedido</button>`}
@@ -299,6 +323,7 @@ function cardPedido(p, naGaveta) {
         <div class="pd-etapa ${canc ? 'canc' : n >= 5 ? 'fim' : ''}">${etapa}</div>
         <div class="pd-tl ${canc ? 'canc' : ''}">${tl}</div>
         ${soNfVenda && !canc ? `<div class="pd-info">${ICP.nota}Só a NF de venda foi emitida; a NF de remessa (que leva o material) sai depois do pagamento.</div>` : ''}
+        ${p.outroRep ? `<div class="pd-info">${ICP.nota}Implantado por ${esc(p.outroRep)} (região fora da THP): a NF chega pelo e-mail do representante</div>` : ''}
         ${p.recebidoEm && !canc ? `<div class="pd-info ok">${ICP.ok}${p.entregaThp ? 'Entrega confirmada pela THP' : 'Recebimento confirmado pelo integrador'} em ${fData(p.recebidoEm)}</div>` : ''}
         ${pagoPedido(p) ? `<div class="pd-info ok">${ICP.cartao}Comprovante de pagamento recebido${p.pagamentoEm ? ' em ' + fData(p.pagamentoEm) : ''}</div>` : ''}
         ${!canc && n === 3 && prev && prev.slice(0, 10) >= new Date().toLocaleDateString('sv-SE') ? `<div class="pd-info">${ICP.relogio}Previsão de faturamento: <b>${fData(prev)}</b></div>` : ''}
