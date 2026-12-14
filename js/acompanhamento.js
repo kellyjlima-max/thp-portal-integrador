@@ -197,6 +197,7 @@ function ligarBotoesPedido(raiz) {
   raiz.querySelectorAll('.pd-cc[data-tag]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirCartaCorrecao(b.dataset.tag, b.dataset.cliente); });
   raiz.querySelectorAll('[data-avaria]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirAvaria(b.dataset); });
   raiz.querySelectorAll('[data-nf]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirNfManual(b.dataset); });
+  raiz.querySelectorAll('[data-nfpdf]').forEach(b => b.onclick = (e) => { e.stopPropagation(); baixarNf(b); });
   raiz.querySelectorAll('[data-entregue]').forEach(b => b.onclick = (e) => { e.stopPropagation(); pedirEntregue(b.dataset); });
   raiz.querySelectorAll('.pd-acao[data-situacao]').forEach(b => b.onclick = async (e) => {
     e.stopPropagation();
@@ -302,7 +303,7 @@ function cardPedido(p, naGaveta) {
         <div><small>Situação</small>${esc(o.situacao || '–')}</div>
       </div>`).join('');
   const ovEmailHtml = '';
-  const nfHtml = nfs.map(f => `<div class="pd-nf">${ICP.nota}<span><b>${TIPO_NF[f.tipo] || 'NF'}${f.nf ? ' ' + esc(f.nf) : ' emitida'}</b> · ${fData(f.emissao)}${f.valor ? ' · ' + fMoeda(f.valor) : ''}${f.ov ? ` · OV ${esc(f.ov)}` : ''}${f.remessaOv ? ` · remessa na OV ${esc(f.remessaOv)}` : ''}${f.transportadora ? ` · ${esc(f.transportadora)}` : ''}</span></div>`).join('');
+  const nfHtml = nfs.map(f => `<div class="pd-nf">${ICP.nota}<span><b>${TIPO_NF[f.tipo] || 'NF'}${f.nf ? ' ' + esc(f.nf) : ' emitida'}</b> · ${fData(f.emissao)}${f.valor ? ' · ' + fMoeda(f.valor) : ''}${f.ov ? ` · OV ${esc(f.ov)}` : ''}${f.remessaOv ? ` · remessa na OV ${esc(f.remessaOv)}` : ''}${f.transportadora ? ` · ${esc(f.transportadora)}` : ''}</span>${f.nf && p.nfArquivos && p.nfArquivos[f.nf] ? `<button class="lnk pd-nf-pdf" type="button" data-nfpdf="${p.nfArquivos[f.nf]}" data-nfnome="${esc(f.nf)}">Baixar PDF</button>` : ''}</div>`).join('');
   const ovAtiva = linhasOv.filter(o => !ehCanc(o)).map(o => o.ov);
   const temNf = nfs.length > 0 || n >= 4;
   const acoesThp = PD_CFG.podeCancelar && (canc || n < 5 || !temNf) ? `<div class="pd-alt pd-thp">
@@ -525,4 +526,21 @@ function pedirCartaCorrecao(tag, cliente) {
       alert(r.teste ? 'Login THP (teste): a solicitação não foi enviada.' : `Solicitação de carta de correção do pedido [#${tag}] enviada à THP por e-mail. Você está em cópia.`);
     },
   });
+}
+
+// PDF da NF (DANFE anexado ao pedido no CRM): baixa com a sessão do portal e abre em nova aba
+async function baixarNf(b) {
+  const txt = b.textContent; b.disabled = true; b.textContent = 'Abrindo…';
+  const janela = window.open('', '_blank');
+  try {
+    const headers = {}; const sess = lerSessao(); if (sess) headers['X-THP-Sessao'] = sess;
+    const r = await fetch(`/api/nf/${b.dataset.nfpdf}`, { credentials: 'same-origin', headers });
+    if (r.status === 401) { if (janela) janela.close(); mostrarLogin(); return; }
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'Erro ' + r.status);
+    const url = URL.createObjectURL(await r.blob());
+    if (janela) janela.location = url;
+    else { const a = document.createElement('a'); a.href = url; a.download = `NF ${b.dataset.nfnome}.pdf`; a.click(); }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { if (janela) janela.close(); alert('Não consegui abrir a NF: ' + e.message); }
+  finally { b.disabled = false; b.textContent = txt; }
 }
