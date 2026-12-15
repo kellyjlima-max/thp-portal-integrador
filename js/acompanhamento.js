@@ -314,8 +314,8 @@ function cardPedido(p, naGaveta) {
              : n >= 4 ? '<span></span>' : `<button class="pd-acao perigo" data-situacao="cancelar" data-id="${p.id}" type="button" title="Move para Cancelados (perdido no CRM); pede justificativa">${ICP.x}Cancelar pedido</button>`}
     </div>` : '';
   // faturado/entregue: o integrador pode relatar avaria no material recebido
-  const avaria = !canc && n >= 4 ? `<div class="pd-alt"><button class="pd-alterar" type="button" data-avaria="${p.id}" data-cliente="${esc(p.cliente || '')}" data-nfs="${esc(nfs.map(f => f.nf).filter(Boolean).join(','))}" data-ovs="${esc(ovAtiva.join(','))}">${ICP.alerta}Informar avaria</button>
-      <small>Material chegou danificado? Relate com fotos da NF (verso anotado) e do descarregamento.</small></div>` : '';
+  const avaria = !canc && n >= 4 ? `<div class="pd-alt"><button class="pd-alterar" type="button" data-avaria="${p.id}" data-cliente="${esc(p.cliente || '')}" data-nfs="${esc(nfs.map(f => f.nf).filter(Boolean).join(','))}" data-nfent="${esc(nfs.filter(f => f.nf && f.tipo !== 'venda').map(f => f.nf).join(','))}" data-ovs="${esc(ovAtiva.join(','))}">${ICP.alerta}Informar avaria</button>
+      <small>Material chegou danificado? Relate com fotos da NF (verso anotado) e do item avariado.</small></div>` : '';
   const acoes = botoesAlteracao(p, n, canc, ovAtiva) + avaria + acoesThp;
   return `
     <div class="card pd-card${naGaveta ? ' na-gaveta' : ''}">
@@ -329,6 +329,9 @@ function cardPedido(p, naGaveta) {
         <div class="pd-tl ${canc ? 'canc' : ''}">${tl}</div>
         ${soNfVenda && !canc ? `<div class="pd-info">${ICP.nota}Só a NF de venda foi emitida; a NF de remessa (que leva o material) sai depois do pagamento.</div>` : ''}
         ${passoPedido(p).doPlanner ? `<div class="pd-info">${ICP.ok}Etapa conforme o Planner da THP: ${esc(p.planner.bucket)}</div>` : ''}
+        ${(p.avarias || []).map(a => `<div class="pd-info${a.lisId ? ' ok' : ''}">${ICP.alerta}${a.lisId
+          ? `Avaria${a.nf ? ` (NF ${esc(a.nf)})` : ''}: atendimento <b>${esc(a.lisId)}</b> aberto no LIS da WEG`
+          : `Avaria${a.nf ? ` (NF ${esc(a.nf)})` : ''} informada em ${fData(a.em.slice(0, 10))} — a THP vai abrir o atendimento com a WEG`}</div>`).join('')}
         ${p.correcaoEndereco && !canc ? `<div class="pd-info${p.correcaoEndereco.solicitadaEm ? ' ok' : ''}">${ICP.nota}${p.correcaoEndereco.solicitadaEm
           ? `Carta de correção do endereço (financiamento) solicitada em ${fData(p.correcaoEndereco.solicitadaEm)}`
           : `Financiamento: após o faturamento, a THP solicita carta de correção da NF para o endereço da carta do banco (CEP ${esc(p.correcaoEndereco.cep)})`}</div>` : ''}
@@ -425,23 +428,24 @@ function pedirAvaria(d) {
     titulo: 'Informar avaria na entrega', ok: 'Enviar relato à THP',
     html: `<p class="nota"><b>${esc(d.cliente || '')}</b>${d.nfs ? ` · NF ${esc(d.nfs.replace(/,/g, ', '))}` : ''}. O relato vai por e-mail para a THP abrir a ocorrência com a WEG e a transportadora.</p>
       <div class="av-alerta">${ICP.alerta}<div><b>Obrigatório: NF recebida, frente e VERSO.</b> No verso da NF, anote a avaria no ato do recebimento (o que estava danificado e a quantidade), com nome, assinatura e data de quem recebeu. Sem essa anotação a transportadora pode recusar a indenização.</div></div>
+      ${(d.nfent || d.nfs) ? `<label>NF de entrega (a que acompanhou o material) *<select class="inp" id="avNfEnt">${(d.nfent || d.nfs).split(',').filter(Boolean).map(n => `<option>${esc(n)}</option>`).join('')}</select></label>` : ''}
       <label>Data do recebimento<input class="inp" id="avData" type="date" max="${hoje}" value="${hoje}"></label>
       <label>O que aconteceu? *<textarea class="inp" id="avDesc" rows="4" placeholder="Itens avariados (ex.: 2 módulos com vidro trincado), quantidade, estado da embalagem e como foi constatado."></textarea></label>
       <label>Fotos da NF recebida (frente e verso com a anotação) *<input class="inp" id="avNf" type="file" accept="image/*,application/pdf" multiple></label>
       <div class="av-prev" id="avNfPrev"></div>
-      <label>Fotos do descarregamento que mostrem a avaria *<input class="inp" id="avFotos" type="file" accept="image/*" multiple></label>
+      <label>Fotos do item avariado (do próprio material, mostrando o dano) *<input class="inp" id="avFotos" type="file" accept="image/*" multiple></label>
       <div class="av-prev" id="avFotosPrev"></div>
-      <p class="nota pq">Até 12 arquivos. As fotos são reduzidas automaticamente antes do envio.</p>`,
+      <p class="nota pq">Até 12 arquivos. As fotos são reduzidas automaticamente antes do envio. A WEG só aceita o atendimento com fotos do próprio item avariado.</p>`,
     aoConfirmar: async () => {
       const desc = $('avDesc').value.trim(), nf = [...$('avNf').files], fo = [...$('avFotos').files];
       if (desc.length < 15) { $('mdErro').textContent = 'Descreva o que aconteceu (itens, quantidade e como foi constatado).'; return false; }
       if (!nf.length) { $('mdErro').textContent = 'Anexe a NF recebida, frente e verso com a anotação da avaria.'; return false; }
-      if (!fo.length) { $('mdErro').textContent = 'Anexe ao menos uma foto do descarregamento que mostre a avaria.'; return false; }
+      if (!fo.length) { $('mdErro').textContent = 'Anexe ao menos uma foto do item avariado.'; return false; }
       if (nf.length + fo.length > 12) { $('mdErro').textContent = 'Envie no máximo 12 arquivos.'; return false; }
       $('mdOk').textContent = 'Enviando…';
       try {
         const r = await api('/api/avaria', { method: 'POST', body: JSON.stringify({ tag: d.avaria, descricao: desc, recebidoEm: $('avData').value,
-          nfs: (d.nfs || '').split(',').filter(Boolean), ovs: (d.ovs || '').split(',').filter(Boolean),
+          nfs: (d.nfs || '').split(',').filter(Boolean), ovs: (d.ovs || '').split(',').filter(Boolean), nfEntrega: $('avNfEnt') ? $('avNfEnt').value : '',
           fotosNf: await Promise.all(nf.map(fotoLeve)), fotosDescarga: await Promise.all(fo.map(fotoLeve)) }) });
         alert(r.teste ? 'Login THP: simulação — nada foi enviado. Com o login do integrador, o relato vai por e-mail para a THP.'
           : 'Relato de avaria enviado à THP. Você recebe uma cópia do e-mail.');

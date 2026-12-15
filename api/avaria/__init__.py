@@ -19,7 +19,7 @@ def main(req: func.HttpRequest) -> func.HttpResponse:
     para, cc = emails_do_pedido(p)
     d = crm({"acao": "avaria", "integradorId": p["id"], "integradorNome": p.get("nome") or "", "integradorEmail": ", ".join(para),
              "integradorCc": ", ".join(cc), "tag": b.get("tag"), "descricao": b.get("descricao") or "", "recebidoEm": b.get("recebidoEm") or "",
-             "nfs": b.get("nfs") or [], "ovs": b.get("ovs") or [], "fotosNf": b.get("fotosNf") or [], "fotosDescarga": b.get("fotosDescarga") or []})
+             "nfs": b.get("nfs") or [], "ovs": b.get("ovs") or [], "nfEntrega": b.get("nfEntrega") or "", "fotosNf": b.get("fotosNf") or [], "fotosDescarga": b.get("fotosDescarga") or []})
     if d.get("detail") or not d.get("ok"):
         raise Erro(400, d.get("detail") or "Não foi possível enviar o relato de avaria.")
     return resposta(d)
