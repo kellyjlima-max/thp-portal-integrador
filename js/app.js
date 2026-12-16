@@ -171,7 +171,7 @@ function montarFormulario() {
   { const ne = CAT.frete.find(f => ehNordesteCif(f.nome)); if (ne) $('pFrete').value = ne.nome; }   // padrão: Nordeste (região da THP)
   condicoes();
 
-  document.querySelectorAll('input[name=tipoCli]').forEach(r => r.onchange = () => { tipoCliente(); condicoes(); calcular(); });
+  document.querySelectorAll('input[name=tipoCli]').forEach(r => r.onchange = () => { if (r.value === 'PF') { $('cFatInt').checked = false; $('fatIntMsg').textContent = ''; } tipoCliente(); condicoes(); calcular(); });
   document.querySelectorAll('input[name=sistema]').forEach(r => r.onchange = () => { st.sistema = r.value; st.ajustes = {}; sistemaUi(); calcular(); });
   $('cUf').onchange = () => { cidadesUf($('cUf').value, 'cCidade'); freteAuto(); calcular(); };
   $('cUfInst').onchange = () => { cidadesUf($('cUfInst').value, 'cCidadeInst'); freteAuto(); calcular(); };
@@ -183,6 +183,7 @@ function montarFormulario() {
   $('cCnpj').addEventListener('input', () => { if (digitos($('cCnpj').value).length === 14) consultarCnpj(); else { CNPJ_INFO = null; $('cnpjMsg').textContent = ''; } });
   $('cCnpj').addEventListener('blur', consultarCnpj);
   $('cCpf').addEventListener('input', conferirCpf); $('cCpf').addEventListener('blur', conferirCpf);
+  $('cFatInt').onchange = () => { if ($('cFatInt').checked) faturarIntegrador(); else $('fatIntMsg').textContent = ''; };
   $('cOutroLocal').onchange = () => { document.querySelectorAll('.loc2').forEach(x => x.hidden = !$('cOutroLocal').checked); freteAuto(); calcular(); };
   ['cCidade', 'cCidadeInst'].forEach(id => $(id).onchange = () => calcular());
   $('sModulo').onchange = () => { st.ajustes = {}; kwpParaQtd(); calcular(); };
@@ -322,6 +323,43 @@ async function consultarCnpj() {
   if (situacao !== 'ATIVA') { $('cCnpj').classList.add('erro'); msg.textContent = `CNPJ com situação ${situacao || 'desconhecida'} na Receita Federal: só é possível faturar para CNPJ ATIVO.`; msg.className = 'cep-msg ruim'; }
   else { $('cCnpj').classList.remove('erro'); msg.textContent = `✓ ${j.razao_social}${j.municipio ? ' · ' + titulo(j.municipio) + ' - ' + j.uf : ''} · ATIVA`; msg.className = 'cep-msg bom'; }
   salvarRascunho();
+}
+// Pedido faturado para o próprio integrador: preenche o cliente com o cadastro do integrador no CRM e com os dados
+// do último pedido que ele mandou no próprio CNPJ (IE, contribuinte, e-mails, telefone, endereço); o que faltar vem
+// da Receita Federal (consultarCnpj) e dos Correios (consultarCep).
+async function faturarIntegrador() {
+  const msg = $('fatIntMsg');
+  msg.textContent = 'Buscando os dados da sua empresa…'; msg.className = 'cep-msg fat-int-msg';
+  let d;
+  try { d = await api('/api/integrador_dados' + (COMO_ID ? '?como=' + encodeURIComponent(COMO_ID) : '')); }
+  catch (e) { msg.textContent = 'Não foi possível buscar os dados da empresa: ' + e.message; msg.className = 'cep-msg fat-int-msg ruim'; $('cFatInt').checked = false; return; }
+  if (!$('cFatInt').checked) return;
+  if (!d.cnpj) { msg.textContent = 'O CNPJ da sua empresa não está no cadastro da THP. Preencha os dados abaixo (e avise a THP para completar o cadastro).'; msg.className = 'cep-msg fat-int-msg ruim'; }
+  document.querySelector('input[name=tipoCli][value=PJ]').checked = true;
+  tipoCliente(); condicoes();
+  const u = d.ultimo || {};
+  const por = (k, v) => { if (v != null && String(v).trim() !== '') campo(k).value = String(v).trim(); };
+  por('razao', u.razao || d.nome);
+  por('ie', u.ie);
+  if (u.contribuinte) campo('contribuinte').value = u.contribuinte;
+  por('email', u.email || d.email);
+  por('emailXml', u.emailXml || u.email || d.email);
+  por('telefone', u.telefone || d.telefone);
+  por('maps', u.maps);
+  if (d.cnpj) {
+    campo('cnpj').value = d.cnpj; CNPJ_INFO = null;
+    if (u.cep) { $('cCep').value = u.cep; CEP_INFO = null; await consultarCep(); }
+    await consultarCnpj();   // Receita: situação do CNPJ e, se ainda vazio, CEP e número
+  }
+  if (u.uf) { $('cUf').value = u.uf; cidadesUf(u.uf, 'cCidade'); if (u.cidade) $('cCidade').value = u.cidade; }
+  por('rua', u.rua); por('numero', u.numero); por('bairro', u.bairro);
+  freteAuto(); calcular(); salvarRascunho();
+  if (d.cnpj) {
+    msg.textContent = u.razao
+      ? '✓ Dados da sua empresa preenchidos com o cadastro da THP e o último pedido faturado no seu CNPJ. Confira antes de enviar.'
+      : '✓ Dados da sua empresa preenchidos com o cadastro da THP e a Receita Federal. Confira a inscrição estadual, o contribuinte de ICMS e o telefone de entrega.';
+    msg.className = 'cep-msg fat-int-msg bom';
+  }
 }
 // CPF: a Receita não tem consulta pública aberta (só com data de nascimento e captcha, ou serviço pago do Serpro).
 // Aqui conferimos os dígitos verificadores; a situação cadastral é conferida pela WEG no cadastro do cliente.

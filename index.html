@@ -67,7 +67,9 @@
         <div class="seg" role="radiogroup">
           <label><input type="radio" name="tipoCli" value="PJ" checked> Pessoa jurídica</label>
           <label><input type="radio" name="tipoCli" value="PF"> Pessoa física</label>
+          <label class="fat-int"><input type="checkbox" id="cFatInt"> Faturar para a minha empresa (integrador)</label>
         </div>
+        <p class="cep-msg fat-int-msg" id="fatIntMsg"></p>
         <div class="grid">
           <label class="c2 pj">Razão social *<input class="inp" data-c="razao"></label>
           <label class="pj">CNPJ *<input class="inp" data-c="cnpj" id="cCnpj" inputmode="numeric" placeholder="00.000.000/0000-00"><small class="cep-msg" id="cnpjMsg"></small></label>
