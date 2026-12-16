@@ -134,8 +134,8 @@ async function abrirLeads() {
 document.querySelectorAll('.aba').forEach(b => b.onclick = () => {
   ABA = b.dataset.aba;
   document.querySelectorAll('.aba').forEach(x => x.classList.toggle('on', x === b));
-  if (ABA === 'pedido' || ABA === 'bess') modoPedido(ABA === 'bess' ? 'bess' : 'solar');
-  $('vPedido').hidden = ABA !== 'pedido' && ABA !== 'bess';
+  if (ABA === 'pedido' || ABA === 'bess' || ABA === 'proposta') modoPedido(ABA === 'bess' ? 'bess' : ABA === 'proposta' ? 'proposta' : 'solar');
+  $('vPedido').hidden = ABA !== 'pedido' && ABA !== 'bess' && ABA !== 'proposta';
   $('vAcomp').hidden = ABA !== 'acomp';
   $('vVerba').hidden = ABA !== 'verba';
   $('vPerf').hidden = ABA !== 'perf';
@@ -1110,11 +1110,17 @@ let TIPO = 'solar', PROPOSTAS = null, BESS_PROP_SALVA = '';
 const valorBr = s => Number(String(s || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0;
 function modoPedido(t) {
   TIPO = t;
-  const bess = t === 'bess';
+  const bess = t === 'bess', prop = t === 'proposta';
+  $('vPedido').classList.toggle('prop', prop);
+  $('pgTit').textContent = prop ? 'Proposta' : bess ? 'Novo pedido BESS' : 'Novo pedido Solar';
+  $('pgDesc').textContent = prop ? 'Simule o gerador fotovoltaico WEG e gere a proposta em PDF para o seu cliente. Nada é enviado para a THP.'
+    : bess ? 'Informe a proposta BESS aprovada e envie o pedido para a THP.' : 'Monte o gerador fotovoltaico WEG e envie o pedido para a THP.';
+  $('cliTit').textContent = prop ? 'Cliente da proposta' : 'Cliente (faturamento)';
+  $('rErros').innerHTML = '';
   ['cSistema', 'cEstrutura', 'cExtras', 'cPagto', 'cComp'].forEach(id => { if ($(id)) $(id).hidden = bess; });
   document.querySelectorAll('.cfg-resumo .lista-vig, .cfg-resumo .lista-aviso, .cfg-resumo .kpis, .cfg-resumo .inv, .cfg-resumo .fcf, #rAvisos').forEach(x => x.style.display = bess ? 'none' : '');
   $('cBess').hidden = !bess;
-  $('bFolha').textContent = bess ? 'Enviar pedido BESS e gerar folha (PDF)' : 'Enviar pedido e gerar folha (PDF)';
+  $('bFolha').textContent = prop ? 'Gerar proposta (PDF)' : bess ? 'Enviar pedido BESS e gerar folha (PDF)' : 'Enviar pedido e gerar folha (PDF)';
   envioUi(null);
   if (bess) carregarPropostas();
   salvarRascunho();
@@ -1187,7 +1193,61 @@ function folhaBess(c, reg) {
   document.title = `Pedido BESS ${nomeCli(c)} - ${reg.tag ? '#' + reg.tag : nPed}`.replace(/[\\/:*?"<>|]/g, '-');
   setTimeout(() => { window.print(); document.title = tituloAntes; }, 50);
 }
+// ── Proposta: só simulação + PDF para o cliente final; não registra nada na THP ──
+function gerarProposta() {
+  calcular();
+  document.querySelectorAll('.inp.erro').forEach(x => x.classList.remove('erro'));
+  const pf = document.querySelector('input[name=tipoCli]:checked').value === 'PF';
+  const cNome = pf ? campo('nome') : campo('razao'), nome = cNome.value.trim(), erros = [];
+  if (!nome) { cNome.classList.add('erro'); erros.push('Nome do cliente da proposta.'); }
+  if (!$('cUf').value || !$('cCidade').value) { $('cCidade').classList.add('erro'); erros.push('UF e cidade da instalação (definem a estrutura e o frete).'); }
+  if (!(+$('sQtd').value > 0)) erros.push('Quantidade de módulos.');
+  if (st.sistema !== 'micro' && !st.inversores.some(x => x.nome && +x.qtd > 0)) erros.push('Escolha o(s) inversor(es).');
+  if (st.sistema === 'hibrido' && !st.baterias.some(x => x.nome && +x.qtd > 0)) erros.push('Kit híbrido: inclua a(s) bateria(s).');
+  ((ULTIMO && ULTIMO.kit && ULTIMO.kit.avisos) || []).filter(a => /não há kit|não há estrutura|não está na lista|Informe a cidade/i.test(a)).forEach(a => erros.push(a));
+  const valorTxt = $('prValor').value.trim(), valorVenda = valorTxt ? valorBr(valorTxt) : 0;
+  if (valorTxt && !(valorVenda > 0)) { $('prValor').classList.add('erro'); erros.push('Valor da proposta inválido.'); }
+  $('rErros').innerHTML = erros.length ? `<b>Antes de gerar a proposta, corrija:</b><ul>${erros.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : '';
+  if (erros.length) { const p = document.querySelector('.inp.erro'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const { kit, cfg } = ULTIMO;
+  const linhas = ULTIMO.linhas.filter(l => l.qtd > 0);
+  const hoje = new Date(), dias = Math.max(1, parseInt($('prValidade').value, 10) || 7);
+  const validade = new Date(hoje.getTime() + dias * 864e5).toLocaleDateString('pt-BR');
+  const total = valorVenda || ULTIMO.totalFinal;
+  const integ = ME.integrador || ME.nome, contato = $('prContato').value.trim();
+  const obs = $('pObs').value.trim();
+  $('folha').innerHTML = `
+    <div class="f-top">
+      <div class="f-esq"><div><h1>PROPOSTA COMERCIAL</h1><div class="f-sub">Gerador Fotovoltaico WEG · ${esc(descricaoSistema())}</div></div></div>
+      <div class="f-dir"><b>${esc(integ)}</b>${esc(hoje.toLocaleDateString('pt-BR'))}<br>Válida até ${esc(validade)}</div>
+    </div>
+    <div class="f-blocos">
+      <div><small>Cliente</small><span>${esc(nome)}${contato ? ' · A/C ' + esc(contato) : ''}</span></div>
+      <div><small>Local da instalação</small><span>${esc(titulo(cfg.cidade))} - ${esc(cfg.uf)}</span></div>
+      <div><small>Estrutura</small><span>${esc(Kit.ESTRUTURAS[cfg.estrutura.tipo] || '')}</span></div>
+      <div><small>Proponente</small><span>${esc(integ)} · ${esc(ME.email)}</span></div>
+    </div>
+    <div class="f-kpis">
+      <div><small>Potência CC</small><b>${fmt(kit.kwp, 2)} kWp</b></div>
+      <div><small>Módulos</small><b>${fmt(cfg.qtdModulos)}</b></div>
+      <div><small>Área estimada</small><b>${fmt(kit.area, 2)} m²</b></div>
+    </div>
+    <h3>Equipamentos</h3>
+    <table><thead><tr><th class="q">Qtd.</th><th>Descrição</th></tr></thead>
+      <tbody>${linhas.map(l => `<tr><td class="q">${fQtd(l.qtd)}</td><td>${esc(l.nome)}</td></tr>`).join('')}</tbody></table>
+    <div class="f-inv quebra">
+      <div class="f-total"><small>Investimento total</small><b>${brl(total)}</b><span>Condição de pagamento: ${esc(($('pCond').selectedOptions[0] || {}).textContent || '')}</span></div>
+    </div>
+    ${obs ? `<div class="f-dados"><div class="f-obs"><small>Observações</small><span>${esc(obs).replace(/\n/g, '<br>')}</span></div></div>` : ''}
+    <div class="f-rodape">Proposta válida até ${esc(validade)}, sujeita à disponibilidade de estoque WEG e à confirmação dos valores no fechamento do pedido.</div>
+    <div class="f-clausula"><b>CLÁUSULA TRIBUTÁRIA</b><br>Os preços serão alterados caso ocorra modificação no regime tributário aplicável, incluindo a criação, extinção ou alteração de tributos, em especial as decorrentes da Reforma Tributária (EC 132/2023 e LC 214/2025) e de sua regulamentação.</div>`;
+  caberEmUmaPagina();
+  const tituloAntes = document.title;
+  document.title = `Proposta ${nome} - ${fmt(kit.kwp, 2)} kWp`.replace(/[\\/:*?"<>|]/g, '-');
+  setTimeout(() => { window.print(); document.title = tituloAntes; }, 50);
+}
 async function gerarFolha() {
+  if (TIPO === 'proposta') return gerarProposta();
   calcular();
   const c = validar();
   if (!c) return;

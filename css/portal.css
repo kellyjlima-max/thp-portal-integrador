@@ -812,3 +812,7 @@ a.pd-alterar { text-decoration:none; }
 
 .seg label.fat-int { margin-left:auto; }
 .fat-int-msg { margin:-4px 0 10px; }
+.prop-so { display:none !important; }
+#vPedido.prop .prop-so { display:grid !important; margin-top:10px; }
+#vPedido.prop #cCliente .grid:not(.prop-so) > :not(.prop-sim), #vPedido.prop .fat-int, #vPedido.prop #fatIntMsg,
+#vPedido.prop #rEnvio, #vPedido.prop #bEmail, #vPedido.prop .nota.pq, #vPedido.prop #altBox, #vPedido.prop .resumo-fim { display:none !important; }
