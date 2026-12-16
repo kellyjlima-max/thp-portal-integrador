@@ -1218,7 +1218,7 @@ function gerarProposta() {
   const obs = $('pObs').value.trim();
   $('folha').innerHTML = `
     <div class="f-top">
-      <div class="f-esq"><div><h1>PROPOSTA COMERCIAL</h1><div class="f-sub">Gerador Fotovoltaico WEG · ${esc(descricaoSistema())}</div></div></div>
+      <div class="f-esq"><img class="f-logo" src="/img/logo_thp.jpg" alt="THP"><div><h1>PROPOSTA COMERCIAL</h1><div class="f-sub">Gerador Fotovoltaico WEG · ${esc(descricaoSistema())}</div></div></div>
       <div class="f-dir"><b>${esc(integ)}</b>${esc(hoje.toLocaleDateString('pt-BR'))}<br>Válida até ${esc(validade)}</div>
     </div>
     <div class="f-blocos">
@@ -1323,6 +1323,8 @@ async function gerarFolha() {
 // Reduz a folha (zoom) só o necessário para caber numa folha A4 (área útil 190 × 277 mm)
 function caberEmUmaPagina() {
   const f = $('folha'), mm = 96 / 25.4, larg = 190 * mm, alt = 277 * mm - 4;
+  // Assinatura da THP no pé de todas as folhas (pedido Solar, BESS e proposta)
+  if (!f.querySelector('.f-marca')) f.insertAdjacentHTML('beforeend', `<div class="f-marca"><img src="/img/logo_thp.jpg" alt=""><span><b>THP Representações</b> · Representante WEG no Piauí e Maranhão</span><span>thprep.com.br</span></div>`);
   f.style.zoom = ''; f.style.width = '';
   f.classList.add('medir');
   const h = f.scrollHeight;
